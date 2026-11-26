@@ -840,6 +840,7 @@ export function SpatialEditor({
               >
                 <AutomaticCalibration<SavedConfiguration>
                   key={`${session.id}:${session.source_sha256}:${data.revision}`}
+                  standalone
                   source={{
                     kind: "sessions",
                     id: session.id,

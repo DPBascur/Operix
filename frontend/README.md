@@ -112,6 +112,12 @@ porcentaje y añadir cada vértice, cerrar el polígono y aplicar. Los vértices
 existentes también se ajustan con flechas y Mayús. Esto no modifica reglas ni
 umbrales del servidor.
 
+En **Zonas, calibración y reglas**, **Guardar zona y continuar** guarda una
+revisión de la fuente y abre Calibración. **Capturar imagen y detectar ArUco**
+busca referencias en el primer fotograma original. Si faltan marcadores o
+medidas físicas, se puede continuar con distancias normalizadas. La revisión
+final muestra las reglas y las unidades antes de guardar.
+
 ## Regresión de navegador con fixture
 
 Usar tres terminales de desarrollo: `pnpm fixture:api`, `pnpm dev` y

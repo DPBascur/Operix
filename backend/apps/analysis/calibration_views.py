@@ -68,6 +68,27 @@ def _proposal_input(body):
                               "ground_plane_confirmed": True}, layout["provenance"].strip()
 
 
+def _reference_input(request, binding, revision):
+    body = request.data
+    if isinstance(body, dict) and set(body) == {"revision"}:
+        requested, layout, provenance = body["revision"], None, None
+    else:
+        if isinstance(body, dict) and "discovery_id" in body:
+            body = body.copy()
+            ticket = body.pop("discovery_id")
+            try:
+                discovery = signing.loads(ticket, salt=_DISCOVERY_SALT, max_age=_PROPOSAL_AGE_S) if (
+                    isinstance(ticket, str) and len(ticket) <= 4096) else None
+            except signing.BadSignature:
+                discovery = None
+            if discovery != {"owner": request.user.pk, "binding": binding, "revision": revision}:
+                raise CameraConflict("Cambió la fuente o caducó la imagen de referencia. Vuelve a capturar.")
+        requested, layout, provenance = _proposal_input(body)
+    if type(requested) is not int or requested != revision:
+        raise CameraConflict("Recupere la revisión vigente antes de capturar.")
+    return layout, provenance
+
+
 def _detect(layout, capture, env=None):
     try:
         payload = json.dumps({"layout": layout, **capture}, allow_nan=False)
@@ -269,24 +290,8 @@ class CameraCalibrationView(CameraView):
                 }, pattern_confirmed=True, confirm_capture=confirm_capture, recording=self.recording)
         camera, binding, capture = current_binding()
         _, revision = document_for(camera)
-        discover = isinstance(request.data, dict) and set(request.data) == {"revision"}
-        if discover:
-            requested, layout, provenance = request.data["revision"], None, None
-        else:
-            body = request.data.copy() if isinstance(request.data, dict) else request.data
-            if isinstance(body, dict) and "discovery_id" in body:
-                ticket = body.pop("discovery_id")
-                try:
-                    capture = signing.loads(ticket, salt=_DISCOVERY_SALT, max_age=_PROPOSAL_AGE_S) if (
-                        isinstance(ticket, str) and len(ticket) <= 4096) else None
-                except signing.BadSignature:
-                    capture = None
-                if capture != {"owner": request.user.pk, "binding": binding, "revision": revision}:
-                    raise CameraConflict("Cambió la señal o caducó la imagen de referencia. Vuelve a capturar.")
-            requested, layout, provenance = _proposal_input(body)
-        if type(requested) is not int or requested != revision:
-            raise CameraConflict("Recupere la revisión vigente antes de capturar.")
-        options = {"width": camera.width, "height": camera.height, "discover": discover}
+        layout, provenance = _reference_input(request, binding, revision)
+        options = {"width": camera.width, "height": camera.height, "discover": layout is None}
         if self.recording:
             options["video_path"] = str(capture)
         elif capture:
@@ -319,8 +324,6 @@ class SessionCalibrationView(AnalysisView):
                 return SpatialConfigurationView().save(request, session, {
                     "document": {**document, "calibration": calibration}, "revision": revision,
                 }, pattern_confirmed=True)
-            requested, layout, provenance = _proposal_input(request.data)
-            if requested != revision:
-                raise CameraConflict("Recupere la revisión vigente antes de capturar.")
-            report = _detect(layout, {"video_path": str(session.video_path)})
+            layout, provenance = _reference_input(request, binding, revision)
+            report = _detect(layout, {"video_path": str(session.video_path), "discover": layout is None})
             return _reply(request, binding, revision, layout, provenance, report)

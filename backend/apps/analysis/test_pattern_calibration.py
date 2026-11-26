@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import RLock
+from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -30,14 +32,19 @@ class PatternCalibrationTests(APITestCase):
                                                 "OPERIX_CAMERA_LAB_CONTROL_DIR": "",
                                                 "OPERIX_CAMERA_LAB_MANIFEST": str(manifest)}))
         self.admin = APIClient()
-        self.admin.force_authenticate(user=get_user_model().objects.create_superuser(username="calibration-test"))
+        self.user = get_user_model().objects.create_superuser(username="calibration-test")
+        self.admin.force_authenticate(user=self.user)
         self.endpoint = "/api/v1/analysis/cameras/"
         self.camera = self.endpoint + "lab-cam-01/"
 
+    @staticmethod
+    def measured_layout():
+        return {"dictionary": "DICT_4X4_50", "provenance": "Plano sintético de prueba",
+                "markers": [{"id": i, "x_m": x, "y_m": y, "size_m": .5, "rotation_deg": 0}
+                            for i, (x, y) in enumerate(((.5, .5), (4, .5), (.5, 4)))]}
+
     def proposal(self, actor=None):
-        layout = {"dictionary": "DICT_4X4_50", "provenance": "Plano sintético de prueba",
-                  "markers": [{"id": i, "x_m": x, "y_m": y, "size_m": .5, "rotation_deg": 0}
-                              for i, (x, y) in enumerate(((.5, .5), (4, .5), (.5, 4)))]}
+        layout = self.measured_layout()
         corners = {str(m["id"]): [[(m["x_m"] + dx*.5)/5,(m["y_m"] + dy*.5)/5]
                                     for dx,dy in ((0,0),(1,0),(1,1),(0,1))] for m in layout["markers"]}
         points = [p for quad in corners.values() for p in quad]
@@ -51,6 +58,51 @@ class PatternCalibrationTests(APITestCase):
             return (actor or self.admin).post(self.camera + "calibration/proposal/", {
                 "layout": layout, "revision": 0,
             }, format="json")
+
+    @staticmethod
+    def discovery_report():
+        return {"status": "requires_review", "marker_corners": {},
+                "preview_jpeg": base64.b64encode(b"\xff\xd8\xfftest").decode()}
+
+    def test_session_discovery_uses_the_owned_video_without_a_layout(self):
+        source = SimpleNamespace(
+            id=uuid4(), owner_id=self.user.pk, _guard=RLock(), _closed=False, state="ready",
+            process=None, source_sha256="b" * 64, video_path=Path("TEST_DATA.mp4"),
+            operational_config=lambda: {"zones": [{"polygon": [[0, 0], [0, 1], [1, 1]]}]},
+        )
+        url = f"/api/v1/analysis/sessions/{source.id}/calibration/proposal/"
+        with (patch("apps.analysis.calibration_views.SessionCalibrationView.owned_session", return_value=source),
+              patch("apps.analysis.calibration_views._detect", side_effect=lambda *_: self.discovery_report()) as detect):
+            result = self.admin.post(url, {"revision": 0}, format="json")
+            self.assertEqual(result.status_code, 200, result.data)
+            self.assertIsNone(result.data["proposal_id"])
+            self.assertIn("discovery_id", result.data)
+            self.assertIn("no-store", result["Cache-Control"])
+            detect.assert_called_once_with(None, {"video_path": "TEST_DATA.mp4", "discover": True})
+            body = {"revision": 0, "layout": self.measured_layout(), "discovery_id": result.data["discovery_id"]}
+            source.source_sha256 = "c" * 64
+            self.assertEqual(self.admin.post(url, body, format="json").status_code, 409)
+            self.assertEqual(detect.call_count, 1)
+            source.source_sha256 = "b" * 64
+            self.assertEqual(self.admin.post(url, body, format="json").status_code, 200)
+            self.assertEqual(detect.call_args.args[1], {"video_path": "TEST_DATA.mp4", "discover": False})
+
+    def test_camera_discovery_ticket_preserves_capture_clock(self):
+        from .camera_registry import inventory
+
+        camera = inventory()["lab-cam-01"]
+        binding = ["camera", camera.id, {"epoch": 2}, "synthetic-signature"]
+        clock = {"fps": 15, "stream_id": "a" * 32}
+        with (patch("apps.analysis.calibration_views._camera_binding", return_value=(camera, binding, clock)),
+              patch("apps.analysis.calibration_views._live_source", return_value={}),
+              patch("apps.analysis.calibration_views._detect", side_effect=lambda *_: self.discovery_report()) as detect):
+            route = self.camera + "calibration/proposal/"
+            result = self.admin.post(route, {"revision": 0}, format="json")
+            self.assertEqual(result.status_code, 200, result.data)
+            body = {"revision": 0, "layout": self.measured_layout(), "discovery_id": result.data["discovery_id"]}
+            response = self.admin.post(route, body, format="json")
+            self.assertEqual(response.status_code, 200, response.data)
+            self.assertEqual(detect.call_args.args[1]["clock"], clock)
 
     def confirm_body(self):
         response = self.proposal()

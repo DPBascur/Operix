@@ -423,7 +423,7 @@ test(
       await wait(text("Nueva zona"));
       await wait(text("Sin metros"));
       await tab("Calibración");
-      assert.equal(await evaluate(`!![...document.querySelectorAll('[role=tabpanel]:not([hidden]) summary')].find(s=>s.textContent.trim()==='Calibración automática con patrón')`), true);
+      assert.equal(await evaluate(`!![...document.querySelectorAll('[role=tabpanel]:not([hidden]) button')].find(b=>b.textContent.trim()==='Capturar imagen y detectar ArUco' && !b.disabled)`), true);
       await click("Usar un rectángulo medido");
       await wait(`document.querySelector('video[aria-label="Referencia de configuración"]')?.readyState >= 2`);
       assert.equal(await evaluate(`document.querySelector('video[aria-label="Referencia de configuración"]').controls`), false);

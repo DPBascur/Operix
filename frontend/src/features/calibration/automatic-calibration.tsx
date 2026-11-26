@@ -306,6 +306,7 @@ export function AutomaticCalibration<T>({
   const Panel = standalone ? "section" : "details";
   return (
     <Panel id={id} className={standalone ? styles.standalone : styles.panel}>
+      {standalone && !isCamera && <h3>Calibración automática con patrón</h3>}
       {!standalone && <summary>
         {source.kind === "cameras" ? "Calibrar distancias" : "Calibración automática con patrón"}{" "}
         {framingWarning ? (
@@ -327,11 +328,6 @@ export function AutomaticCalibration<T>({
         {source.kind === "cameras" && !validated && !framingWarning && (
           <p>La cámara muestra distancias normalizadas hasta que confirmes una escala del suelo con una medida conocida.</p>
         )}
-        {!isCamera && <p>
-          Coloca marcadores ArUco {dictionary} planos sobre el suelo, con la
-          cara impresa hacia la cámara. Distribúyelos por el área donde
-          necesitas medir. Usa las coordenadas y el tamaño medidos en el suelo; Operix busca sus esquinas automáticamente.
-        </p>}
         {framingWarning ? (
           <p className="inline-message" role="status">
             {framingWarning}
@@ -378,9 +374,10 @@ export function AutomaticCalibration<T>({
             {blocked}
           </p>
         )}
-        {isCamera && (
-          <section className={styles.group} aria-label="Captura de referencia">
-            <p>Captura la imagen original de esta cámara. El análisis continúa con la configuración vigente.</p>
+        <section className={styles.group} aria-label="Captura de referencia">
+            <p>{isCamera
+              ? "Captura la imagen original de esta cámara. El análisis continúa con la configuración vigente."
+              : "Operix busca referencias ArUco en el primer fotograma original del video."}</p>
             <div>
               <Button disabled={disabled} loading={phase === "discover"} onClick={() => void run("discover")}>
                 {discovery ? "Volver a capturar imagen" : "Capturar imagen y detectar ArUco"}
@@ -395,13 +392,12 @@ export function AutomaticCalibration<T>({
                 <p role="status">
                   {enoughReferences
                     ? `Marcadores detectados · ${discovery.references.map(({ id }) => id).join(", ")}`
-                    : `Se necesitan al menos tres marcadores visibles. Coloca marcadores ArUco ${dictionary} planos y separados sobre el suelo, con buena iluminación y sin obstrucciones. Sin referencias suficientes, la cámara sigue usando norm. si no dispone de calibración válida.`}
+                    : `Se necesitan al menos tres marcadores visibles. Usa marcadores ArUco ${dictionary} planos y separados sobre el suelo, con buena iluminación y sin obstrucciones. Sin una referencia física válida se usan distancias normalizadas.`}
                 </p>
               </>
             )}
-          </section>
-        )}
-        {showMeasurements && <details open={!isCamera || !proposal}>
+        </section>
+        {showMeasurements && <details open={enoughReferences && !proposal}>
         <summary>Referencias del suelo{layout ? " · Medidas disponibles" : ""}</summary>
         <fieldset disabled={disabled} className={styles.group}>
           <legend>Medidas físicas de las referencias</legend>
