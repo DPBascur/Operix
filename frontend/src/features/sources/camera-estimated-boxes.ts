@@ -2,6 +2,18 @@ import type { LiveObservation, LiveObject } from "./camera-frame-match";
 
 type Box = LiveObject["box"];
 
+/** Geometry supported by both observations around a verified intermediate frame. */
+export function estimateOverlayGeometry(
+  before: LiveObservation,
+  after: LiveObservation,
+  fraction: number,
+) {
+  if (before.epoch !== after.epoch || !(fraction > 0 && fraction < 1)) return;
+  const objects = interpolateObservedBoxes(before, after, fraction);
+  const zones = JSON.stringify(before.zones) === JSON.stringify(after.zones) ? before.zones : [];
+  if (objects.length || zones.length) return { ...before, objects, zones, distances: [] };
+}
+
 function envelope(a: Box, b: Box): Box {
   return [
     Math.min(a[0], b[0]), Math.min(a[1], b[1]),

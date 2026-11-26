@@ -20,7 +20,7 @@ import {
   sampleRows,
   sampleLuma,
 } from "./camera-frame-match";
-import { interpolateObservedBoxes } from "./camera-estimated-boxes";
+import { estimateOverlayGeometry } from "./camera-estimated-boxes";
 import { CameraSourceClock, ClockedObservations } from "./camera-source-clock";
 import { distanceLabel, type LiveCalibration, type LiveDistance } from "./camera-frame-match";
 import { estimatedFrameHoldMs } from "./camera-overlay-frame";
@@ -429,11 +429,9 @@ export function CameraLiveOverlay({
     function drawEstimate(
       before: LiveObservation, after: LiveObservation, fraction: number, framePeriodMs: number, now: number, started: number,
     ) {
-      const objects = interpolateObservedBoxes(before, after, fraction);
       const lifetime = estimatedFrameHoldMs(framePeriodMs, observationLifetime(before, now), observationLifetime(after, now));
-      // Keep only identical, observed geometry during the interpolated frame.
-      const zones = JSON.stringify(before.zones) === JSON.stringify(after.zones) ? before.zones : [];
-      if (lifetime && objects.length && paint(context, source, { ...before, objects, zones }, false, true)) {
+      const estimate = estimateOverlayGeometry(before, after, fraction);
+      if (lifetime && estimate && paint(context, source, estimate, false, true)) {
         painted = true;
         stats.estimated++;
         stats.estimateMs += performance.now() - started;

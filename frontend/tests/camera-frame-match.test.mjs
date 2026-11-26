@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { interpolateObservedBoxes } from "../src/features/sources/camera-estimated-boxes.ts";
+import { estimateOverlayGeometry, interpolateObservedBoxes } from "../src/features/sources/camera-estimated-boxes.ts";
 import {
   CameraFrameMatcher,
   observationLifetime,
@@ -11,6 +11,17 @@ import {
 const now = Date.parse("2026-11-23T14:00:00Z");
 const pattern = Array.from({ length: 192 }, (_, i) => 32 + ((i * 37) % 160));
 const shifted = (value) => pattern.map((sample) => sample + value);
+
+test("a verified intermediate frame preserves a stable zone when a detection disappears", () => {
+  const zone = { zone_id: "aisle", polygon: [[0, 0], [1, 0], [1, 1]] };
+  const before = observation({ zones: [zone], objects: [{ role: "person", track_id: 1, box: [.1, .1, .2, .2] }] });
+  const after = observation({ zones: [structuredClone(zone)] });
+  const estimate = estimateOverlayGeometry(before, after, .5);
+  assert.deepEqual(estimate?.zones, [zone]);
+  assert.deepEqual(estimate.objects, []);
+  assert.equal(estimateOverlayGeometry(before, { ...after, zones: [] }, .5), undefined);
+  assert.equal(estimateOverlayGeometry(before, { ...after, epoch: 2 }, .5), undefined);
+});
 
 test("interpolates an equipment ID across labels without promoting its class or evidence", () => {
   const forklift = { role: "forklift", track_id: 3, box: [.1, .2, .4, .5],
