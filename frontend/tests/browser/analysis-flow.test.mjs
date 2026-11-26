@@ -20,7 +20,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 test(
   "flujo web: sesión, progreso, navegación, evidencia, teclado y estados terminales",
   { timeout: 210000 },
-  async () => {
+  async (t) => {
     // Nunca ejecutar las acciones de este test contra una API real.
     const control = async (body = {}) => {
       const response = await fetch(`${api}/__fixture`, {
@@ -190,6 +190,49 @@ test(
         });
         assert.ok(nodeId, "El selector de archivos de Análisis debe estar disponible");
         await call("DOM.setFileInputFiles", { nodeId, files: [file] });
+      }
+      const stageVideo = "document.querySelector('.analysis-stage video')";
+      async function clickPlayback(label) {
+        const button = `document.querySelector('.analysis-stage button[aria-label="${label}"]:enabled')`;
+        await wait(`!!${button}`);
+        await evaluate(`${button}.click()`);
+      }
+      async function verifyReplay(label) {
+        await wait(`${stageVideo}?.readyState >= 2`);
+        await evaluate(`(() => {
+          const video = ${stageVideo};
+          video.muted = true;
+          video.currentTime = video.duration - 0.25;
+        })()`);
+        await wait(`!${stageVideo}.seeking`);
+        await clickPlayback("Reproducir video");
+        await wait(`${stageVideo}.ended && ${stageVideo}.paused`);
+        await clickPlayback("Reproducir video");
+        await wait(`!${stageVideo}.paused && ${stageVideo}.currentTime > 0.1 && ${stageVideo}.currentTime < 2`);
+
+        const sample = await evaluate(`(async () => {
+          const video = ${stageVideo};
+          const start = performance.now();
+          const startTime = video.currentTime;
+          const initial = video.getVideoPlaybackQuality();
+          let stalls = 0;
+          const onWaiting = () => stalls++;
+          video.addEventListener("waiting", onWaiting);
+          await new Promise(resolve => setTimeout(resolve, 1250));
+          video.removeEventListener("waiting", onWaiting);
+          const quality = video.getVideoPlaybackQuality();
+          return {
+            wall: (performance.now() - start) / 1000,
+            media: video.currentTime - startTime,
+            frames: quality.totalVideoFrames - initial.totalVideoFrames,
+            dropped: quality.droppedVideoFrames - initial.droppedVideoFrames,
+            stalls,
+          };
+        })()`);
+        t.diagnostic(`${label}: ${JSON.stringify(sample)}`);
+        assert.ok(Math.abs(sample.media - sample.wall) < 0.25, label);
+        assert.equal(sample.stalls, 0, label);
+        assert.ok(sample.frames - sample.dropped >= 20, label);
       }
       const go = async (route) => {
         const loaded = new Promise((resolve) => {
@@ -419,6 +462,21 @@ test(
       // Demo → archivo propio: la API entrega una zona vacía, sin polígonos ocultos.
       await uploadFixture("TEST_DATA_custom.mp4");
       await wait(text("Crear zona"));
+      await wait(`${stageVideo}?.currentSrc.startsWith('blob:')`);
+      const network = (offline) => call("Network.emulateNetworkConditions", {
+        offline,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: -1,
+      });
+      await network(true);
+      try {
+        assert.equal(await evaluate("navigator.onLine"), false);
+        await verifyReplay("Archivo local sin conexión");
+        await clickPlayback("Pausar video");
+      } finally {
+        await network(false);
+      }
       assert.equal(
         await evaluate("document.querySelectorAll('polygon').length"),
         0,
@@ -523,11 +581,8 @@ test(
           "Math.abs(document.querySelector('video').duration-277/30)<.05",
         ),
       );
-      await evaluate(
-        "(async()=>{const video=document.querySelector('video');video.muted=true;await video.play();})()",
-      );
-      await wait("!document.querySelector('video').paused");
-      await evaluate("document.querySelector('video').pause()");
+      await verifyReplay("Resultado anotado a 1×");
+      await clickPlayback("Pausar video");
       assert.equal(
         await evaluate("document.querySelector('video').paused"),
         true,
@@ -536,6 +591,29 @@ test(
       await wait("Math.abs(document.querySelector('video').currentTime-2)<.1");
       await evaluate("document.querySelector('video').currentTime=0");
       await wait("document.querySelector('video').currentTime<.1");
+      const resultSelector = 'video[aria-label="Resultado anotado de Operix"]';
+      const previousRun = await evaluate(`new URL(${stageVideo}.currentSrc).searchParams.get('run')`);
+      await clickPlayback("Reproducir video");
+      await wait(`!${stageVideo}.paused && ${stageVideo}.currentTime > 0`);
+      assert.deepEqual(await evaluate(`(() => {
+        const result = document.querySelector(${JSON.stringify(resultSelector)});
+        const restart = [...document.querySelectorAll('button')].find(
+          button => button.textContent.trim() === 'Volver a analizar' && !button.disabled,
+        );
+        restart.click();
+        return {
+          attached: result.isConnected,
+          paused: result.paused,
+          source: result.getAttribute('src'),
+        };
+      })()`), { attached: false, paused: true, source: null });
+      await wait(text("Preparando modelos"));
+      await wait(text("MP4 listo para reproducir"));
+      await wait(`${stageVideo}?.readyState >= 2`);
+      assert.equal(
+        await evaluate(`new URL(document.querySelector(${JSON.stringify(resultSelector)}).currentSrc).searchParams.get('run')`),
+        String(Number(previousRun) + 1),
+      );
       await click("Editar zona");
       await click("Nueva zona");
       await evaluate("[...document.querySelectorAll('summary')].find(s=>s.offsetParent && s.textContent.trim()==='Coordenadas avanzadas').click()");

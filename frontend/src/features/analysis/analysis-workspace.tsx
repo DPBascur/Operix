@@ -28,6 +28,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
+import { flushSync } from "react-dom";
 import { calmSpring, enterTransition } from "@/lib/motion/presets";
 import { Button } from "@/components/ui/button";
 import {
@@ -511,7 +512,8 @@ export function AnalysisWorkspace({
     setError(null);
     try {
       if (session.state === "completed") {
-        setSuspendResult(true);
+        // Unmount the player before the server tries to unlink the old MP4.
+        flushSync(() => setSuspendResult(true));
         await new Promise<void>((resolve) =>
           requestAnimationFrame(() => resolve()),
         );

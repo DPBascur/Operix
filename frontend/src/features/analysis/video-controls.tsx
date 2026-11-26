@@ -124,11 +124,14 @@ export function VideoControls({
             const video = videoRef.current;
             if (!video) return;
             setMessage("");
-            if (video.paused)
-              void video
-                .play()
-                .catch(() => setMessage("No se pudo reproducir el video."));
-            else video.pause();
+            if (!video.paused && !video.ended) {
+              video.pause();
+              return;
+            }
+            if (video.ended) video.currentTime = 0;
+            void video
+              .play()
+              .catch(() => setMessage("No se pudo reproducir el video."));
           }}
         >
           {media.playing ? <Pause size={17} /> : <Play size={17} />}
