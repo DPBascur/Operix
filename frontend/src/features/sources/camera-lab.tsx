@@ -41,6 +41,13 @@ import styles from "./camera-detail.module.css";
 
 const idle = new Set(["available", "stopped", "error"]);
 const calibrationSectionId = "camera-automatic-calibration";
+
+function recordingDraftId(prefix: "zone" | "recording") {
+  // getRandomValues is also available over private HTTP connections.
+  const [suffix] = crypto.getRandomValues(new Uint32Array(1));
+  return `${prefix}-${suffix.toString(16).padStart(8, "0")}`;
+}
+
 const monitoring = new Set([
   "connecting",
   "transmitting",
@@ -265,7 +272,7 @@ export function Configuration({
                     zones: [
                       ...document.zones,
                       {
-                        zone_id: "zone-" + crypto.randomUUID().slice(0, 8),
+                        zone_id: recordingDraftId("zone"),
                         name: "Nueva zona",
                         polygon: [
                           [0.25, 0.25],
@@ -343,7 +350,7 @@ export function Configuration({
             {canEdit && editableRules && document.zones.length > 0 && (
               <Button type="button" variant="outline" className="mt-2 w-fit"
                 onClick={() => edit({ ...document, rules: [...document.rules, {
-                  rule_id: "recording-" + crypto.randomUUID().slice(0, 8),
+                  rule_id: recordingDraftId("recording"),
                   version: 1, enabled: false, parameters: newParameters("zone_dwell", document.zones[0].zone_id),
                 }] })}>
                 Añadir regla
