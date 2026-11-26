@@ -232,11 +232,6 @@ export function CalibrationGuide({
             <Button variant="outline" onClick={() => begin("coordinates")}>
               Usar puntos medidos
             </Button>
-            {!calibration && (
-              <Button variant="ghost" onClick={onReview}>
-                Continuar sin metros
-              </Button>
-            )}
           </div>
           {calibration && (
             <>
@@ -267,9 +262,11 @@ export function CalibrationGuide({
         <>
           <div hidden={step !== 1} className={styles.taskBody}>
             <p>
-              {method === "rectangle"
-                ? "Marca las cuatro esquinas de un rectángulo real sobre el suelo, en orden. El lado 1–2 corresponde al ancho y el 2–3 al fondo."
-                : "Marca al menos cuatro puntos bien distribuidos sobre el mismo plano del suelo, en el orden en que los mediste."}
+              {!firstFrame
+                ? "Captura el primer fotograma para habilitar la selección de referencias."
+                : method === "rectangle"
+                  ? "Marca las cuatro esquinas de un rectángulo real sobre el suelo, en orden. El lado 1–2 corresponde al ancho y el 2–3 al fondo."
+                  : "Marca al menos cuatro puntos bien distribuidos sobre el mismo plano del suelo, en el orden en que los mediste."}
             </p>
             <SpatialFrame
               key={captureRevision}

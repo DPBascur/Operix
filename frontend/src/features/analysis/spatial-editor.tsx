@@ -76,6 +76,21 @@ const kinds = {
   zone_coexistence: "Presencia simultánea",
 };
 
+function describeRule(rule: Rule, area?: Zone) {
+  const p = rule.parameters;
+  const where = area?.name ?? "zona sin asignar";
+  const object = p.class_name === "forklift" ? "un montacargas" : "una persona";
+  if (p.kind === "zone_entry")
+    return `Registrar el ingreso observado de ${object} en ${where}.`;
+  if (p.kind === "zone_dwell")
+    return `Registrar la permanencia de ${object} en ${where} durante ${p.min_duration_s} s.`;
+  const separation =
+    p.kind === "person_forklift_proximity"
+      ? ` a una separación máxima de ${p.max_distance} ${p.distance_unit === "m" ? "m" : "unidades de imagen"}`
+      : "";
+  return `Registrar la presencia de una persona y un montacargas en ${where}${separation} durante ${p.minimum_duration_seconds} s.`;
+}
+
 const tasks = [
   "Escenario",
   "Zonas",
@@ -262,7 +277,7 @@ export function SpatialEditor({
     setEditorRevision((value) => value + 1);
   }
 
-  async function save() {
+  async function save(nextTask?: number) {
     if (!doc || !data || problem || locked) return;
     setBusy(true);
     setMessage("");
@@ -273,8 +288,11 @@ export function SpatialEditor({
       });
       await applySaved(
         result,
-        "Configuración guardada para el próximo análisis.",
+        nextTask === 2
+          ? "Zona guardada. Elige cómo medir la separación."
+          : "Configuración guardada para el próximo análisis.",
       );
+      if (mounted.current && nextTask !== undefined) chooseTask(nextTask, true);
     } catch (cause) {
       if (mounted.current)
         setMessage(
@@ -449,7 +467,9 @@ export function SpatialEditor({
               >
                 <div className={styles.taskBody}>
                   <p>
-                    Elige el área del video donde quieres aplicar una regla.
+                    Captura un fotograma y marca el contorno del área. Con tres
+                    puntos se cierra el polígono. Puedes arrastrar sus vértices
+                    antes de guardar.
                   </p>
                   <select
                     className="input"
@@ -469,33 +489,6 @@ export function SpatialEditor({
                   </select>
                   {zone && (
                     <>
-                      <label>
-                        Identificador
-                        <input
-                          className="input"
-                          value={zone.zone_id}
-                          onChange={(e) => {
-                            const id = e.target.value;
-                            update({
-                              ...doc,
-                              zones: doc.zones.map((z, i) =>
-                                i === selected ? { ...z, zone_id: id } : z,
-                              ),
-                              rules: doc.rules.map((r) =>
-                                r.parameters.zone_id === zone.zone_id
-                                  ? {
-                                      ...r,
-                                      parameters: {
-                                        ...r.parameters,
-                                        zone_id: id,
-                                      },
-                                    }
-                                  : r,
-                              ),
-                            });
-                          }}
-                        />
-                      </label>
                       <label>
                         Nombre
                         <input
@@ -803,8 +796,19 @@ export function SpatialEditor({
                       </Button>
                     </>
                   )}
+                  {problem && <p role="status">{problem}</p>}
+                  <Button
+                    disabled={Boolean(problem)}
+                    onClick={() => void save(2)}
+                  >
+                    Guardar zona y continuar
+                  </Button>
                   <Button
                     variant="outline"
+                    disabled={
+                      doc.zones.length >= 16 ||
+                      doc.zones.some((z) => !validPolygon(z.polygon))
+                    }
                     onClick={() => {
                       setSelected(doc.zones.length);
                       setVertex(null);
@@ -824,7 +828,7 @@ export function SpatialEditor({
                       });
                     }}
                   >
-                    Crear zona
+                    {doc.zones.length ? "Añadir otra zona" : "Crear zona"}
                   </Button>
                 </div>
               </div>
@@ -863,6 +867,18 @@ export function SpatialEditor({
                     });
                   }}
                 />
+                {!doc.calibration && (
+                  <div className={styles.taskBody}>
+                    <p>
+                      La distancia normalizada mide separación relativa en la
+                      imagen. Para expresar distancias en metros necesitas
+                      referencias físicas.
+                    </p>
+                    <Button onClick={() => chooseTask(3, true)}>
+                      Continuar con distancias normalizadas
+                    </Button>
+                  </div>
+                )}
                 <h3 className={styles.manualCalibrationTitle}>
                   Calibración asistida o manual
                 </h3>
@@ -939,31 +955,36 @@ export function SpatialEditor({
                       ? "Edita las reglas de respaldo que se usarán si la fuente queda sin conjunto asignado."
                       : "Elige qué condición se observará y en qué zona."}
                   </p>
-                  <MotionConfiguration
-                    motion={doc.motion}
-                    relations={doc.relations}
-                    metricAvailable={
-                      doc.calibration?.status === "valid" &&
-                      Boolean(doc.calibration.homography)
-                    }
-                    onMotion={(motion) => {
-                      if (
-                        !motion &&
-                        doc.rules.some(
-                          (r) =>
-                            r.enabled &&
-                            r.parameters.motion_condition === "moving",
-                        )
-                      ) {
-                        setMessage(
-                          "Deshabilite o cambie primero las reglas que requieren movimiento.",
-                        );
-                        return;
+                  <details className={styles.advanced}>
+                    <summary>
+                      Ajustes avanzados de movimiento y referencias de contacto
+                    </summary>
+                    <MotionConfiguration
+                      motion={doc.motion}
+                      relations={doc.relations}
+                      metricAvailable={
+                        doc.calibration?.status === "valid" &&
+                        Boolean(doc.calibration.homography)
                       }
-                      update({ ...doc, motion });
-                    }}
-                    onRelations={(relations) => update({ ...doc, relations })}
-                  />
+                      onMotion={(motion) => {
+                        if (
+                          !motion &&
+                          doc.rules.some(
+                            (r) =>
+                              r.enabled &&
+                              r.parameters.motion_condition === "moving",
+                          )
+                        ) {
+                          setMessage(
+                            "Deshabilite o cambie primero las reglas que requieren movimiento.",
+                          );
+                          return;
+                        }
+                        update({ ...doc, motion });
+                      }}
+                      onRelations={(relations) => update({ ...doc, relations })}
+                    />
+                  </details>
                   {doc.rules.map((rule, i) => (
                     <details key={i} className={styles.advanced}>
                       <summary>
@@ -972,24 +993,35 @@ export function SpatialEditor({
                         · {rule.enabled ? "Activa" : "Desactivada"}
                       </summary>
                       <div className={styles.coordinates}>
-                        <label>
-                          ID de regla
-                          <input
-                            className="input"
-                            value={rule.rule_id}
-                            onChange={(e) =>
-                              update({
-                                ...doc,
-                                rules: doc.rules.map((r, j) =>
-                                  j === i
-                                    ? { ...r, rule_id: e.target.value }
-                                    : r,
-                                ),
-                              })
-                            }
-                          />
-                        </label>
-                        <p>Versión guardada: {rule.version}</p>
+                        <p>
+                          {describeRule(
+                            rule,
+                            doc.zones.find(
+                              (z) => z.zone_id === rule.parameters.zone_id,
+                            ),
+                          )}
+                        </p>
+                        <details>
+                          <summary>Identificación avanzada</summary>
+                          <label>
+                            ID de regla
+                            <input
+                              className="input"
+                              value={rule.rule_id}
+                              onChange={(e) =>
+                                update({
+                                  ...doc,
+                                  rules: doc.rules.map((r, j) =>
+                                    j === i
+                                      ? { ...r, rule_id: e.target.value }
+                                      : r,
+                                  ),
+                                })
+                              }
+                            />
+                          </label>
+                          <p>Versión guardada: {rule.version}</p>
+                        </details>
                         <label>
                           <input
                             type="checkbox"
@@ -1112,74 +1144,80 @@ export function SpatialEditor({
                         {rule.parameters.kind ===
                           "person_forklift_proximity" && (
                           <>
-                            <label>
-                              Condición de movimiento
-                              <select
-                                className="input"
-                                value={String(
-                                  rule.parameters.motion_condition ?? "any",
-                                )}
-                                onChange={(e) =>
-                                  update({
-                                    ...doc,
-                                    rules: doc.rules.map((r, j) =>
-                                      j === i
-                                        ? {
-                                            ...r,
-                                            parameters: {
-                                              ...r.parameters,
-                                              motion_condition: e.target.value,
-                                            },
-                                          }
-                                        : r,
-                                    ),
-                                  })
-                                }
-                              >
-                                <option value="any">
-                                  Independiente del movimiento
-                                </option>
-                                <option
-                                  value="moving"
-                                  disabled={!doc.motion?.camera_fixed_confirmed}
+                            <details>
+                              <summary>Movimiento y posibles ocupantes</summary>
+                              <label>
+                                Condición de movimiento
+                                <select
+                                  className="input"
+                                  value={String(
+                                    rule.parameters.motion_condition ?? "any",
+                                  )}
+                                  onChange={(e) =>
+                                    update({
+                                      ...doc,
+                                      rules: doc.rules.map((r, j) =>
+                                        j === i
+                                          ? {
+                                              ...r,
+                                              parameters: {
+                                                ...r.parameters,
+                                                motion_condition:
+                                                  e.target.value,
+                                              },
+                                            }
+                                          : r,
+                                      ),
+                                    })
+                                  }
                                 >
-                                  Solo con movimiento confirmado
-                                </option>
-                              </select>
-                            </label>
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={
-                                  rule.parameters.exclude_possible_occupant ===
-                                  true
-                                }
-                                disabled={
-                                  !doc.motion?.camera_fixed_confirmed &&
-                                  rule.parameters.exclude_possible_occupant !==
-                                    true
-                                }
-                                onChange={(e) =>
-                                  update({
-                                    ...doc,
-                                    rules: doc.rules.map((r, j) =>
-                                      j === i
-                                        ? {
-                                            ...r,
-                                            parameters: {
-                                              ...r.parameters,
-                                              exclude_possible_occupant:
-                                                e.target.checked,
-                                            },
-                                          }
-                                        : r,
-                                    ),
-                                  })
-                                }
-                              />{" "}
-                              Excluir posibles ocupantes de su propio vehículo
-                              (experimental)
-                            </label>
+                                  <option value="any">
+                                    Independiente del movimiento
+                                  </option>
+                                  <option
+                                    value="moving"
+                                    disabled={
+                                      !doc.motion?.camera_fixed_confirmed
+                                    }
+                                  >
+                                    Solo con movimiento confirmado
+                                  </option>
+                                </select>
+                              </label>
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={
+                                    rule.parameters
+                                      .exclude_possible_occupant === true
+                                  }
+                                  disabled={
+                                    !doc.motion?.camera_fixed_confirmed &&
+                                    rule.parameters
+                                      .exclude_possible_occupant !== true
+                                  }
+                                  onChange={(e) =>
+                                    update({
+                                      ...doc,
+                                      rules: doc.rules.map((r, j) =>
+                                        j === i
+                                          ? {
+                                              ...r,
+                                              parameters: {
+                                                ...r.parameters,
+                                                exclude_possible_occupant:
+                                                  e.target.checked,
+                                              },
+                                            }
+                                          : r,
+                                      ),
+                                    })
+                                  }
+                                />{" "}
+                                Excluir posibles ocupantes de su propio vehículo
+                                (experimental)
+                              </label>
+                            </details>
                             <label>
                               Unidad
                               <select
@@ -1314,6 +1352,9 @@ export function SpatialEditor({
                   >
                     Crear regla
                   </Button>
+                  <Button onClick={() => chooseTask(4, true)}>
+                    Revisar configuración
+                  </Button>
                 </div>
               </div>
               <div
@@ -1324,6 +1365,12 @@ export function SpatialEditor({
               >
                 <div className={styles.taskBody}>
                   <dl className={styles.facts}>
+                    <div>
+                      <dt>Grabación</dt>
+                      <dd>
+                        {session.filename} · Perfil {session.profile}
+                      </dd>
+                    </div>
                     <div>
                       <dt>Zonas habilitadas</dt>
                       <dd>
@@ -1364,6 +1411,50 @@ export function SpatialEditor({
                       </dd>
                     </div>
                   </dl>
+                  {(data.policy ? (data.effective_rules ?? []) : doc.rules).map(
+                    (rule) => {
+                      const area = doc.zones.find(
+                        (z) => z.zone_id === rule.parameters.zone_id,
+                      );
+                      const issue =
+                        !area || area.enabled === false
+                          ? "Revisa la zona asignada"
+                          : rule.parameters.kind === "zone_entry" &&
+                              area.purpose !== "restricted"
+                            ? "Selecciona un área restringida"
+                            : rule.parameters.distance_unit === "m" &&
+                                !(
+                                  doc.calibration?.status === "valid" &&
+                                  doc.calibration.zones_reviewed
+                                )
+                              ? "Valida la calibración en metros"
+                              : null;
+                      return (
+                        <p key={rule.rule_id}>
+                          <strong>
+                            {!rule.enabled
+                              ? "Desactivada"
+                              : issue
+                                ? "Pendiente"
+                                : "Preparada"}
+                          </strong>{" "}
+                          · {describeRule(rule, area)}{" "}
+                          {rule.enabled && issue && <span> · {issue}</span>}
+                        </p>
+                      );
+                    },
+                  )}
+                  <div className={styles.actions}>
+                    {tasks.slice(0, 4).map((label, index) => (
+                      <Button
+                        key={label}
+                        variant="outline"
+                        onClick={() => chooseTask(index, true)}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
                   {data.policy && (
                     <section
                       className={styles.policyReview}

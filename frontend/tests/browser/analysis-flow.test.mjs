@@ -392,13 +392,43 @@ test(
       await tab("Zonas");
       assert.equal(await evaluate("[...document.querySelectorAll('summary')].find(s=>s.textContent.trim()==='Coordenadas avanzadas').parentElement.open"), false);
       await checkButtonThemes(evaluate);
+      await click("Añadir otra zona");
+      await wait(`document.querySelector('video[aria-label="Referencia de configuración"]')?.readyState >= 2`);
+      await click("Capturar fotograma de referencia");
+      const overlay = `document.querySelector('svg[aria-label="Editor gráfico de zona"]')`;
+      await wait(`!!(${overlay})`);
+      const bounds = await evaluate(`(() => {const svg=${overlay}; svg.scrollIntoView({block:"center",behavior:"instant"});return svg.getBoundingClientRect().toJSON()})()`);
+      const mouse = (type, x, y) => call("Input.dispatchMouseEvent", {
+        type, x: bounds.left + bounds.width * x, y: bounds.top + bounds.height * y,
+        button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1,
+      });
+      for (const [x,y] of [[.2,.2],[.8,.2],[.8,.8],[.2,.8]]) {
+        await mouse("mousePressed", x, y);
+        await mouse("mouseReleased", x, y);
+      }
+      await wait(text("4 vértices · Polígono válido"));
+      await mouse("mousePressed", .2, .2);
+      await mouse("mouseMoved", .3, .3);
+      await mouse("mouseReleased", .3, .3);
+      await wait(`Number(${overlay}.querySelector('circle').getAttribute('cx')) > 28`);
+      await click("Eliminar vértice");
+      await wait(text("3 vértices · Polígono válido"));
+      await click("Deshacer");
+      await wait(text("4 vértices · Polígono válido"));
+      await click("Guardar zona y continuar");
+      await wait(`document.querySelector('[role=tab][aria-selected=true]').textContent === 'Calibración'`);
+      await click("Continuar con distancias normalizadas");
+      await wait(`document.querySelector('[role=tab][aria-selected=true]').textContent === 'Reglas'`);
+      await click("Revisar configuración");
+      await wait(text("Nueva zona"));
+      await wait(text("Sin metros"));
       await tab("Calibración");
       assert.equal(await evaluate(`!![...document.querySelectorAll('[role=tabpanel]:not([hidden]) summary')].find(s=>s.textContent.trim()==='Calibración automática con patrón')`), true);
       await click("Usar un rectángulo medido");
       await wait(`document.querySelector('video[aria-label="Referencia de configuración"]')?.readyState >= 2`);
       assert.equal(await evaluate(`document.querySelector('video[aria-label="Referencia de configuración"]').controls`), false);
       await click("Capturar primer fotograma");
-      const image = `document.querySelector('img[alt="Fotograma de la fuente para configuración espacial"]')`;
+      const image = `document.querySelector('[role="tabpanel"]:not([hidden]) img[alt="Fotograma de la fuente para configuración espacial"]')`;
       await wait(`!!(${image})`);
       await evaluate(`(${image}).decode()`);
       assert.equal(

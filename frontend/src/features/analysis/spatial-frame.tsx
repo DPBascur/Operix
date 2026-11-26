@@ -47,24 +47,28 @@ export function SpatialFrame({
     setMessage("");
     try {
       media.pause();
-      // El seek entrega un fotograma al canvas incluso antes de reproducir.
-      await new Promise<void>((resolve, reject) => {
-        const finish = () => {
-          media.removeEventListener("seeked", done);
-          signal.removeEventListener("abort", cancel);
-        };
-        const done = () => {
-          finish();
-          resolve();
-        };
-        const cancel = () => {
-          finish();
-          reject(signal.reason);
-        };
-        media.addEventListener("seeked", done, { once: true });
-        signal.addEventListener("abort", cancel, { once: true });
-        media.currentTime = firstFrame ? 0 : media.currentTime;
-      });
+      // Espera solo si el fotograma solicitado todavía se está buscando.
+      const seekToStart = firstFrame && media.currentTime !== 0;
+      if (media.seeking || seekToStart)
+        await new Promise<void>((resolve, reject) => {
+          const finish = () => {
+            media.removeEventListener("seeked", done);
+            signal.removeEventListener("abort", cancel);
+          };
+          const done = () => {
+            finish();
+            resolve();
+          };
+          const cancel = () => {
+            finish();
+            reject(signal.reason);
+          };
+          media.addEventListener("seeked", done, { once: true });
+          signal.addEventListener("abort", cancel, { once: true });
+          if (seekToStart) media.currentTime = 0;
+        });
+      signal.throwIfAborted();
+      if (media.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) throw new Error();
       const canvas = document.createElement("canvas");
       canvas.width = media.videoWidth;
       canvas.height = media.videoHeight;
@@ -99,6 +103,7 @@ export function SpatialFrame({
       {active && (
         <div className={styles.referencePlayer} hidden={Boolean(frame)}>
           <video
+            crossOrigin="use-credentials"
             ref={video}
             src={analysisService.getAnalysisSourceUrl(sessionId)}
             preload="auto"
