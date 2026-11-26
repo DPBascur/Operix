@@ -456,6 +456,17 @@ class ManagedLabTests(APITestCase):
         self.assertEqual(self.progress()["phase"], "play")
         return run
 
+    @patch("apps.analysis.lab_control.rtsp_ready")
+    def test_waits_for_capture_before_publishing_a_one_minute_recording(self, ready):
+        manifest = self.root / "manifest.json"
+        catalog = json.loads(manifest.read_bytes())
+        catalog["clips"][0]["duration_seconds"] = 60
+        manifest.write_text(json.dumps(catalog))
+        self.configure()
+        with (patch.object(lab_control, "start_camera", side_effect=self.simulate_worker),
+              patch.object(lab_control, "status_for", return_value=("connecting", {}, {}))):
+            self.launch_clip(ready)
+
     @patch("apps.analysis.lab_control.stop_camera")
     @patch("apps.analysis.lab_control.rtsp_ready")
     def test_waits_for_old_worker_and_token_ack_then_finishes_ordered_playlist(self, ready, stop):

@@ -42,9 +42,9 @@ MAX_PLAYLIST_ITEMS = 64
 DEMONSTRATION_SCENARIOS = Path(__file__).resolve().parents[3] / "deployment/rtsp-lab/recording-scenarios.json"
 LEASE_SECONDS = 12
 START_SECONDS = 60
-# Short clips can end while a dedicated model is still loading. Longer
-# recordings retain the low-latency publisher-first handoff.
-PREWARM_CLIP_SECONDS = 30
+# Concurrent worker startup can consume much of a one-minute recording.
+# Keep its publisher idle until capture is ready.
+PREWARM_CLIP_SECONDS = 60
 # The engine has a hard 1,800-second ceiling. Leave time to detect EOF and drain.
 MAX_CLIP_SECONDS = 1740
 DURATION_LIMIT = f"El medio requiere una duración verificada de hasta {MAX_CLIP_SECONDS} segundos. Retírelo o divídalo en clips autorizados."
