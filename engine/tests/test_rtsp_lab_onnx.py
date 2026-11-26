@@ -59,6 +59,21 @@ class OnnxLabTests(TestCase):
                             onnx.verified_exports(directory)
                         path.write_bytes(role.encode())
 
+    def test_warm_assignment_requires_a_distinct_sibling_run_and_valid_clock(self):
+        with TemporaryDirectory() as temp:
+            parent = Path(temp)
+            first, second = (parent / str(uuid4()) for _ in range(2))
+            first.mkdir()
+            second.mkdir()
+            self.assertIsNone(lab.next_assignment(first))
+            path = first / "next-run.json"
+            for run_id, stream in ((first.name, "a" * 32), ("../outside", "a" * 32), (second.name, "bad")):
+                path.write_text(json.dumps({"run_id": run_id, "stream_id": stream}), encoding="ascii")
+                with self.assertRaises(ValueError):
+                    lab.next_assignment(first)
+            path.write_text(json.dumps({"run_id": second.name, "stream_id": "c" * 32}), encoding="ascii")
+            self.assertEqual(lab.next_assignment(first), (second, "c" * 32))
+
     def test_v7_requires_dedicated_worker_and_pinned_artifact(self):
         with TemporaryDirectory() as temp:
             directory = Path(temp)

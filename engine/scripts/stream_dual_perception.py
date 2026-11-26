@@ -226,6 +226,7 @@ def process(args: argparse.Namespace) -> None:
         perception, model_id = load_unified_perception(
             Path(os.environ["OPERIX_UNIFIED_V7_DIR"]), perception,
             np.zeros((384, 640, 3), dtype=np.uint8), torch.cuda.synchronize,
+            source_sha256=context.source["video_sha256"] if context and context.source["kind"] == "demo" else None,
         )
         identities = dict.fromkeys(("person", "forklift"), model_id)
     with RecordedVideoSource(args.video) as source:
@@ -459,6 +460,8 @@ def process(args: argparse.Namespace) -> None:
             timing_ms={name: round(value / measured, 3) for name, value in totals_ms.items()}
             if measured else None,
             model_identities=identities,
+            **({"fixed_equipment_suppressed": fixed.suppressed}
+               if (fixed := getattr(perception, "fixed_equipment", None)) else {}),
             **({"occupant_context": {"excluded_pair_rule_observations": excluded_observations,
                                     "last_exclusion": last_occupant_exclusion}}
                if config.observe_occupants else {}),

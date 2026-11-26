@@ -189,42 +189,56 @@ class DualPerception:
 class SinglePerception(DualPerception):
     """Keep independent legacy tracking channels after one shared detector call."""
 
-    def __init__(self, channels, detector, thresholds, *, display_tracker=None):
+    def __init__(self, channels, detector, thresholds, *, display_tracker=None, fixed_equipment=None):
         super().__init__(person=channels.person, forklift=channels.forklift)
         self.detector = detector
         self.thresholds = thresholds
         self.display_tracker = display_tracker
+        self.fixed_equipment = fixed_equipment
         self._display_ids = {}
-        self._forklift_streaks = {}
+        self._display_roles = {}
 
     def reset(self):
         super().reset()
         if self.display_tracker is not None:
             self.display_tracker.reset()
             self._display_ids.clear()
-            self._forklift_streaks.clear()
+            self._display_roles.clear()
 
     def _display(self, equipment, forklifts, forklift_tracks):
         # Association in this tracker is shared across equipment classes. Rule
         # tracks still come from the original, independent FORKLIFT tracker.
-        tracks = {track.detection_index: track for track in self.display_tracker.update(equipment)}
         operational = {id(forklifts[t.detection_index]): t.track_id for t in forklift_tracks
                        if t.detection_index is not None and 0 <= t.detection_index < len(forklifts)}
-        streaks = {}
+        # Class-wise NMS can leave two nearly identical boxes for the very same
+        # equipment. Group only competing classes for the visual tracker.
+        boxes = []
+        for observation in sorted(equipment, key=lambda item: item.confidence, reverse=True):
+            duplicate = next((i for i, (chosen, _) in enumerate(boxes)
+                              if observation.class_name != chosen.class_name
+                              and observation.bounding_box.iou(chosen.bounding_box) >= .85), None)
+            if duplicate is None:
+                boxes.append((observation, operational.get(id(observation))))
+            elif boxes[duplicate][1] is None and id(observation) in operational:
+                boxes[duplicate] = (boxes[duplicate][0], operational[id(observation)])
+        tracks = {track.detection_index: track for track in self.display_tracker.update(
+            tuple(observation for observation, _ in boxes))}
+        roles = {}
         visible = []
-        for index, observation in enumerate(equipment):
+        for index, (observation, operational_id) in enumerate(boxes):
             track = tracks.get(index)
             local_id = None
-            streak = 0
-            operational_id = operational.get(id(observation))
+            role = "industrial_equipment"
             if track is not None:
                 local_id = self._display_ids.setdefault(track.track_id, len(self._display_ids) + 1)
-                if observation.class_name == "forklift":
-                    streak = self._forklift_streaks.get(local_id, 0) + 1
-                streaks[local_id] = min(3, streak)
-            role = "forklift" if streak >= 3 else "industrial_equipment"
+                role, streak = self._display_roles.get(local_id, (role, 0))
+                observed_role = "forklift" if observation.class_name == "forklift" else "industrial_equipment"
+                streak = streak + 1 if observed_role != role else 0
+                if streak == 3:
+                    role, streak = observed_role, 0
+                roles[local_id] = (role, streak)
             visible.append(DisplayEquipment(observation, local_id, role, operational_id))
-        self._forklift_streaks = streaks
+        self._display_roles = roles
         return tuple(visible)
 
     def process(self, frame, *, synchronize=None, clock=time.perf_counter):
@@ -235,6 +249,8 @@ class SinglePerception(DualPerception):
         if synchronize is not None:
             synchronize()
         elapsed = clock() - before
+        if self.fixed_equipment is not None:
+            observations = self.fixed_equipment(observations, frame)
         groups = {"person": [], "forklift": []}
         for entry in observations:
             if entry.class_name in groups and entry.confidence >= self.thresholds[entry.class_name]:

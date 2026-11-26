@@ -10,6 +10,7 @@ services:
     environment:
       OPERIX_CAMERA_LAB_CONTROL_DIR: /var/lib/operix/lab-control
       OPERIX_CAMERA_LAB_ACK_DIR: /var/lib/operix/lab-ack
+      OPERIX_RTSP_LAB_REUSE_WORKER: ${OPERIX_RTSP_LAB_REUSE_WORKER:-1}
     volumes:
       - lab_control:/var/lib/operix/lab-control
       - lab_ack_01:/var/lib/operix/lab-ack/lab-cam-01

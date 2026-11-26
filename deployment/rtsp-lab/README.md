@@ -575,7 +575,15 @@ Activa la repetición en las tres listas. La zona de C02 delimita el acceso
 peatonal de esta grabación. Sus resultados se interpretan dentro de esa zona.
 C00 y C06 permanecen en el catálogo para reproducir fallos por oclusión y
 confusión con robots móviles. Önal 7_tr21 se usa para demostrar ingreso peatonal.
-La maquinaria fija de esa escena puede confundirse con un montacargas.
+V7 descarta dos distractores fijos de ese archivo cuando coinciden la huella
+del video, la región y la apariencia del fotograma. El contador
+`fixed_equipment_suppressed` permite revisar cuántas cajas se retiraron.
+
+Tras el fin normal de un clip de hasta 60 segundos, un worker administrado con
+V7 y marcas de origen puede conservar el detector CUDA para la siguiente
+ejecución de la misma cámara. Cada ejecución abre su propia captura y utiliza
+un snapshot, reloj, tracking, reglas y clips nuevos. Para desactivar la
+reutilización, inicia el Backend con `OPERIX_RTSP_LAB_REUSE_WORKER=0`.
 
 Para preparar C05, usa [Camera_0005.mp4 de Warehouse 027 (NVIDIA, CC BY 4.0)](https://huggingface.co/datasets/nvidia/PhysicalAI-SmartSpaces/blob/d38193be60906679124732a4be9a6516821e2bed/MTMC_Tracking_2026/test/Warehouse_027/videos/Camera_0005.mp4).
 El original tiene SHA-256

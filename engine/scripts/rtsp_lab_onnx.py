@@ -62,28 +62,35 @@ def unified_selected(env):
     return profile == "unified-v7"
 
 
-def load_unified_perception(directory, channels, frame, synchronize):
+def load_unified_perception(directory, channels, frame, synchronize, *, source_sha256=None, cached_detector=None):
     import json
 
     from operix_engine.byte_tracker import ByteTrackConfig, ByteTracker
     from operix_engine.dual_perception import SinglePerception
+    from operix_engine.fixed_equipment import FixedEquipment
 
-    config = json.loads((Path(__file__).resolve().parents[1] / "config/unified-v7.json").read_bytes())
-    model = directory / "industrial-unified.onnx"
-    checked_file(model, config["sha256"], "UNIFIED V7 ONNX")
+    config_dir = Path(__file__).resolve().parents[1] / "config"
+    config = json.loads((config_dir / "unified-v7.json").read_bytes())
+    references = json.loads((config_dir / "fixed-equipment.json").read_bytes()).get(source_sha256)
     thresholds = config["confidence"]
-    spec = {"confidence": min(thresholds.values()), "nms_iou": config["nms_iou"], "class_filter": None}
-    with verified_cuda_runtime() as make_detectors:
-        detector = make_detectors({"unified": spec}, {"unified": model}, tuple(config["input"]), False)["unified"][0]
-        display_tracker = ByteTracker(ByteTrackConfig(
-            track_high_thresh=thresholds["pallet_jack"], track_low_thresh=0,
-            new_track_thresh=thresholds["pallet_jack"], fuse_score=False,
-        ))
-        perception = SinglePerception(channels, detector, thresholds, display_tracker=display_tracker)
-        perception.process(frame, synchronize=synchronize)
+    detector = cached_detector
+    if detector is None:
+        model = directory / "industrial-unified.onnx"
+        checked_file(model, config["sha256"], "UNIFIED V7 ONNX")
+        spec = {"confidence": min(thresholds.values()), "nms_iou": config["nms_iou"], "class_filter": None}
+        with verified_cuda_runtime() as make_detectors:
+            detector = make_detectors({"unified": spec}, {"unified": model}, tuple(config["input"]), False)["unified"][0]
+            detector.detect(frame)
+            if synchronize is not None:
+                synchronize()
     if detector.class_names != {0: "person", 1: "forklift", 2: "pallet_jack"}:
         raise ValueError("Índices de clase incompatibles con UNIFIED V7")
     if not detector.model_device.startswith("cuda"):
         raise RuntimeError("UNIFIED V7 no quedó en CUDA")
-    perception.reset()
+    display_tracker = ByteTracker(ByteTrackConfig(
+        track_high_thresh=thresholds["pallet_jack"], track_low_thresh=0,
+        new_track_thresh=thresholds["pallet_jack"], fuse_score=False,
+    ))
+    perception = SinglePerception(channels, detector, thresholds, display_tracker=display_tracker,
+                                  fixed_equipment=FixedEquipment(references) if references else None)
     return perception, config["model_id"]

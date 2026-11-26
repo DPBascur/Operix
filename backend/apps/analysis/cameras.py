@@ -3,13 +3,14 @@ import atexit
 from dataclasses import replace
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import subprocess
 import socket
 from urllib.parse import urlsplit
 from threading import Lock, Thread
-from time import time_ns
+from time import monotonic, sleep, time_ns
 from uuid import uuid4
 
 from django.conf import settings
@@ -38,6 +39,8 @@ TERMINAL = {"stopped", "error"}
 ACTIVE = {"connecting", "transmitting", "analyzing", "no_signal", "reconnecting", "overloaded"}
 _lock = Lock()
 _processes = {}
+_warm_workers = {}
+logger = logging.getLogger(__name__)
 
 
 class CameraConflict(APIException):
@@ -91,10 +94,16 @@ def status_for(run):
         remove_retired_preview(run)
         return run.terminal_state, metrics, runtime
     exit_code = process.poll() if process is not None else None
-    if process is None or exit_code is not None:
+    waiting = (
+        process is not None and exit_code is None and getattr(process, "operix_reuse_key", None) is not None
+        and state == "stopped" and runtime.get("awaiting_next") is True
+        and runtime.get("analysis_run_id") == str(run.pk)
+        and run.playback.get("stop_requested", {}).get("reason") == "media_eof"
+    )
+    if process is None or exit_code is not None or waiting:
         # Compose uses one Django server. Restart terminates its workers and never welds epochs.
         state = state if state in TERMINAL else "error"
-        if getattr(run, "playback", {}) and (process is None or exit_code != 0):
+        if not waiting and getattr(run, "playback", {}) and (process is None or exit_code != 0):
             state = "error"
         with transaction.atomic():
             if CameraRun.objects.filter(pk=run.pk, active=True).update(
@@ -107,7 +116,9 @@ def status_for(run):
                 run.refresh_from_db(fields=["terminal_state", "ended_at"])
                 state = run.terminal_state
         with _lock:
-            _processes.pop(run.pk, None)
+            previous = _processes.pop(run.pk, None)
+            if waiting and previous is process:
+                _warm_workers[run.camera_id] = (process, folder, monotonic() + 8)
         run.active = False
         run.terminal_state = state
         remove_retired_preview(run)
@@ -450,8 +461,25 @@ def playback_clock_id(token):
     return hashlib.sha256(token.encode("ascii")).hexdigest()[:32]
 
 
+def discard_warm_worker(camera_id):
+    with _lock:
+        idle = _warm_workers.pop(camera_id, None)
+    if idle and idle[0].poll() is None:
+        idle[0].terminate()
+
+
+def assign_worker(folder, run_id, stream_id):
+    path = folder / "next-run.json"
+    temporary = path.with_suffix(".tmp")
+    try:
+        temporary.write_text(json.dumps({"run_id": str(run_id), "stream_id": stream_id}), encoding="ascii")
+        temporary.replace(path)
+    except OSError:
+        logger.warning("No se pudo entregar la siguiente ejecución al worker RTSP")
+
+
 @transaction.atomic
-def start_camera(camera, owner, *, managed=False, playback=None):
+def start_camera(camera, owner, *, managed=False, playback=None, reuse_worker=False):
     try:
         perception = active_perception()
     except ValueError as error:
@@ -543,6 +571,25 @@ def start_camera(camera, owner, *, managed=False, playback=None):
         env["OPERIX_RTSP_LAB_MANAGED_PREVIEW"] = "1"
         if playback and os.environ.get("OPERIX_CAMERA_LAB_FRAME_CLOCK") == "1":
             env["OPERIX_RTSP_LAB_FRAME_CLOCK_ID"] = playback_clock_id(playback["token"])
+    reuse_key = None
+    if (managed and reuse_worker and not inference_socket and "OPERIX_RTSP_LAB_FRAME_CLOCK_ID" in env
+            and env.get("OPERIX_RTSP_LAB_REUSE_WORKER") == "1"
+            and env.get("OPERIX_DETECTOR_PROFILE") == "unified-v7"):
+        reuse_key = (url, ip, camera.width, camera.height, camera.expected_fps, camera.capture_fps)
+    else:
+        env.pop("OPERIX_RTSP_LAB_REUSE_WORKER", None)
+    with _lock:
+        idle = _warm_workers.pop(camera_id, None)
+    if idle:
+        process, previous_folder, expires = idle
+        if (reuse_key is not None and process.operix_reuse_key == reuse_key
+                and monotonic() < expires and process.poll() is None):
+            with _lock:
+                _processes[run_id] = process
+            transaction.on_commit(lambda: assign_worker(previous_folder, run_id, env["OPERIX_RTSP_LAB_FRAME_CLOCK_ID"]))
+            return run_id
+        if process.poll() is None:
+            process.terminate()
     with _lock:
         try:
             process = subprocess.Popen([
@@ -552,6 +599,7 @@ def start_camera(camera, owner, *, managed=False, playback=None):
                 "--person-weights", os.environ["OPERIX_PERSON_WEIGHTS"],
                 "--forklift-weights", os.environ["OPERIX_FORKLIFT_WEIGHTS"],
             ], cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            process.operix_reuse_key = reuse_key
             _processes[run_id] = process
             Thread(target=reap_run, args=(run_id, process), daemon=True).start()
             transaction.on_commit(lambda: confirm_worker_start(process))
@@ -566,11 +614,18 @@ def stop_camera(run):
         return
     stop = run_dir(run.pk) / "stop"
     if not stop.exists():
-        stop.touch()
         with _lock:
             process = _processes.get(run.pk)
+        reuse = (getattr(process, "operix_reuse_key", None) is not None
+                 and run.playback.get("stop_requested", {}).get("reason") == "media_eof")
+        if reuse:
+            stop.with_name("keep-detector").touch()
+        stop.touch()
         if process is not None:
-            Thread(target=watch_process, args=(process, 20), daemon=True).start()
+            if reuse:
+                Thread(target=watch_reusable_stop, args=(process, stop.parent), daemon=True).start()
+            else:
+                Thread(target=watch_process, args=(process, 20), daemon=True).start()
 
 
 class CameraStopView(CameraView):
@@ -624,6 +679,20 @@ def watch_process(process, seconds):
             process.wait()
 
 
+def watch_reusable_stop(process, folder):
+    deadline = monotonic() + 20
+    while monotonic() < deadline and process.poll() is None:
+        try:
+            status = json.loads((folder / "status.json").read_bytes())
+            if status.get("awaiting_next") is True and status.get("analysis_run_id") == folder.name:
+                return
+        except (OSError, ValueError):
+            pass
+        sleep(.1)
+    if process.poll() is None:
+        watch_process(process, 0)
+
+
 def confirm_worker_start(process):
     # La primera publicación requiere que el snapshot sea visible en otra conexión.
     try:
@@ -637,6 +706,11 @@ def reap_run(run_id, process):
     watch_process(process, 1900)
     if process.stdin is not None:
         process.stdin.close()
+    with _lock:
+        run_id = next((key for key, worker in _processes.items() if worker is process), run_id)
+        for camera_id, (idle, _, _) in list(_warm_workers.items()):
+            if idle is process:
+                del _warm_workers[camera_id]
     close_old_connections()
     try:
         run = CameraRun.objects.filter(pk=run_id).first()
@@ -651,6 +725,7 @@ def reap_run(run_id, process):
 @atexit.register
 def stop_workers():
     with _lock:
-        for run_id, process in _processes.items():
+        workers = set(_processes.values()) | {process for process, _, _ in _warm_workers.values()}
+        for process in workers:
             if process.poll() is None:
                 process.terminate()

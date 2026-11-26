@@ -30,6 +30,14 @@ class BoundingBox:
         if self.x_min >= self.x_max or self.y_min >= self.y_max:
             raise ValueError("La caja debe tener ancho y alto positivos")
 
+    def iou(self, other: BoundingBox) -> float:
+        width = max(0., min(self.x_max, other.x_max) - max(self.x_min, other.x_min))
+        height = max(0., min(self.y_max, other.y_max) - max(self.y_min, other.y_min))
+        overlap = width * height
+        area = (self.x_max - self.x_min) * (self.y_max - self.y_min)
+        other_area = (other.x_max - other.x_min) * (other.y_max - other.y_min)
+        return overlap / (area + other_area - overlap)
+
 
 @dataclass(frozen=True, slots=True)
 class Detection:

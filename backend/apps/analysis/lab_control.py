@@ -24,7 +24,7 @@ from rest_framework.views import APIView
 from config.access import request_role, user_role
 from . import camera_registry
 from .cameras import (
-    CameraConflict, camera_capture_signature, camera_json, last_run, recent_frame, scheduler_lock,
+    CameraConflict, camera_capture_signature, camera_json, discard_warm_worker, last_run, recent_frame, scheduler_lock,
     start_camera, stop_camera, status_for,
 )
 from .models import CameraLabControl, CameraRevision, CameraRun
@@ -283,6 +283,7 @@ def reconcile_slot(id_, camera, playlist, catalog, progress, run, owner):
         update_lease(id_, None)
         return {}
     if playlist is None or not playlist["media_ids"]:
+        discard_warm_worker(id_)
         update_lease(id_, None)
         if run and run.managed:
             if run.active:
@@ -293,6 +294,7 @@ def reconcile_slot(id_, camera, playlist, catalog, progress, run, owner):
 
     view_only = camera_registry.view_only(camera)
     if view_only and run and run.active:
+        discard_warm_worker(id_)
         drain(run, breadcrumb("expected", "view_only", run.playback))
         return progress
     signature = playlist_signature(playlist, catalog)
@@ -425,7 +427,8 @@ def reconcile_slot(id_, camera, playlist, catalog, progress, run, owner):
     startup_ready = (ack == "idle" and not rtsp_ready(id_)) if prewarm else (ack == "playing" and rtsp_ready(id_))
     if not failure and not view_only and startup_ready:
         try:
-            start_camera(selected, owner, managed=True, playback=playback)
+            reuse = {"reuse_worker": True} if prewarm and os.environ.get("OPERIX_RTSP_LAB_REUSE_WORKER") == "1" else {}
+            start_camera(selected, owner, managed=True, playback=playback, **reuse)
         except (CameraConflict, ValidationError):
             pass
         else:

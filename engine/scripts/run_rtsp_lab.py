@@ -54,6 +54,8 @@ STATUS_INTERVAL = 1
 PNG_LIMIT = 2 * 1024 * 1024
 POST_LIMIT = 2 * 1024 * 1024
 INFERENCE_STALL_SECONDS = 5
+WARM_IDLE_SECONDS = 12
+WARM_PROCESS_SECONDS = 900
 PYTORCH_PROFILE = "pytorch-fp32"
 ONNX_PROFILE = "onnx-cuda"
 UNIFIED_PROFILE = "unified-v7"
@@ -148,6 +150,7 @@ class WorkerStatus:
         self.run_id = None
         self.inference_mode = "dedicated"
         self.inference_profile = None
+        self.awaiting_next = False
         self.event_policy = None
         self.equipment_scope = None
         self.capture = None
@@ -251,6 +254,7 @@ class WorkerStatus:
             "last_error": error_message,
             "analysis_run_id": self.run_id,
             "capture_ready": self.capture is not None,
+            "awaiting_next": self.awaiting_next,
             "metrics": {
                 **self.metrics, **timing_metrics, "elapsed_s": round(elapsed, 3), "received_fps": received_fps,
                 "source_fps": source_fps if math.isfinite(source_fps) else None,
@@ -286,7 +290,8 @@ class WorkerStatus:
 
 
 class LabPipeline:
-    def __init__(self, config, args, *, infer_remotely=False, onnx_directory=None, unified_directory=None):
+    def __init__(self, config, args, *, infer_remotely=False, onnx_directory=None, unified_directory=None,
+                 source_sha256=None, cached_detector=None):
         self.dimensions = args.width, args.height
         calibration = config.calibration
         self.framing = None
@@ -325,6 +330,8 @@ class LabPipeline:
                 self.perception, _ = load_unified_perception(
                     unified_directory, self.perception,
                     np.zeros((args.height, args.width, 3), dtype=np.uint8), torch.cuda.synchronize,
+                    source_sha256=source_sha256,
+                    cached_detector=cached_detector,
                 )
             elif not infer_remotely:
                 self.perception.process(np.zeros((args.height, args.width, 3), dtype=np.uint8),
@@ -615,7 +622,7 @@ class EventPublisher:
             self.metrics["events_submitted"] += 1
 
 
-def run(args, status, stop_reason):
+def run(args, status, stop_reason, *, model_cache=None):
     source_fps = getattr(args, "source_fps", None)
     source_fps = args.fps if source_fps is None else source_fps
     if not (0 < args.seconds <= MAX_SECONDS and 0 < args.fps <= source_fps <= 60
@@ -631,6 +638,9 @@ def run(args, status, stop_reason):
     sink = HttpEventSink(os.environ["OPERIX_EVENT_API_BASE_URL"], timeout_s=1, local_only=True)
     context, config = load_context(args.output, args.config)
     status.run_id = str(context.analysis_run_id)
+    if model_cache is not None and (status.run_id != args.output.name
+                                    or context.source.get("camera_id") != os.environ.get("OPERIX_RTSP_LAB_CAMERA_ID")):
+        raise ValueError("La ejecución no corresponde al worker RTSP")
     media_root = (Path(__file__).resolve().parents[2] / "backend" / os.environ.get("OPERIX_MEDIA_ROOT", "media")).resolve()
     rate_budget = None
     if event_policy.mode == "operational":
@@ -654,7 +664,13 @@ def run(args, status, stop_reason):
     if profile in (ONNX_PROFILE, UNIFIED_PROFILE):
         try:
             if profile == UNIFIED_PROFILE:
-                pipeline = LabPipeline(config, args, unified_directory=Path(os.environ["OPERIX_UNIFIED_V7_DIR"]))
+                cached = model_cache.get("detector") if model_cache is not None else None
+                pipeline = LabPipeline(config, args, unified_directory=Path(os.environ["OPERIX_UNIFIED_V7_DIR"]),
+                                       source_sha256=context.source["video_sha256"] if stream_id else None,
+                                       cached_detector=cached)
+                if model_cache is not None:
+                    model_cache["detector"] = pipeline.perception.detector
+                    status.metrics["reused_detector"] = cached is not None
             else:
                 pipeline = LabPipeline(config, args, onnx_directory=Path(os.environ["OPERIX_RTSP_LAB_ONNX_DIR"]))
         except Exception as error:
@@ -793,6 +809,8 @@ def run(args, status, stop_reason):
                     status.timings["rules"].append(rules_ms)
                     processed_at = max(received_at, utc_now())
                     status.metrics["frames_processed"] += 1
+                    if fixed := getattr(pipeline.perception, "fixed_equipment", None):
+                        status.metrics["fixed_equipment_suppressed"] = fixed.suppressed
                     status.last_frame_at = received_at.isoformat()
                     status.last_frame_received = frame.received
                     last_frame = now
@@ -834,6 +852,23 @@ def run(args, status, stop_reason):
     return reason
 
 
+def next_assignment(output):
+    instruction = output / "next-run.json"
+    try:
+        with instruction.open("rb") as stream:
+            document = json.loads(stream.read(256))
+    except FileNotFoundError:
+        return None
+    run_id, stream_id = document["run_id"], document["stream_id"]
+    if (str(UUID(run_id)) != run_id or run_id == output.name
+            or not re.fullmatch(r"[0-9a-f]{32}", stream_id)):
+        raise ValueError("Siguiente ejecución inválida")
+    directory = output.parent / run_id
+    if directory.is_symlink() or not directory.is_dir():
+        raise ValueError("Directorio de ejecución inválido")
+    return directory, stream_id
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("output", "config", "person-weights", "forklift-weights"):
@@ -870,6 +905,8 @@ def main():
     signal.signal(signal.SIGTERM, interrupt)
     signal.signal(signal.SIGINT, interrupt)
     supervised = os.environ.get("OPERIX_WORKER_PARENT_PIPE") == "1"
+    model_cache = {} if supervised and os.environ.get("OPERIX_RTSP_LAB_REUSE_WORKER") == "1" else None
+    started = monotonic()
     if supervised:
         def watch_parent():
             try:
@@ -898,12 +935,36 @@ def main():
             previous = os.dup(2)
             try:
                 os.dup2(sink.fileno(), 2)
-                reason = run(args, status, stop_reason)
+                while True:
+                    reason = run(args, status, stop_reason, model_cache=model_cache)
+                    status.awaiting_next = (
+                        reason == "OPERATOR_STOP" and bool(model_cache)
+                        and (args.output / "keep-detector").is_file()
+                        and monotonic() - started < WARM_PROCESS_SECONDS
+                        and not interrupted and not parent_closed.is_set()
+                    )
+                    status.write("completed" if reason == "TIME_LIMIT" else "stopped", reason)
+                    if not status.awaiting_next:
+                        return 0
+                    deadline = monotonic() + WARM_IDLE_SECONDS
+                    while monotonic() < deadline and not interrupted and not parent_closed.is_set():
+                        try:
+                            assignment = next_assignment(args.output)
+                        except (OSError, KeyError, ValueError, TypeError):
+                            return 0
+                        if assignment:
+                            break
+                        parent_closed.wait(.05)
+                    else:
+                        return 0
+                    directory, stream_id = assignment
+                    args = argparse.Namespace(**{**vars(args), "output": directory, "config": directory / "config.json"})
+                    os.environ["OPERIX_RTSP_LAB_FRAME_CLOCK_ID"] = stream_id
+                    status = WorkerStatus(args)
+                    status.write("starting")
             finally:
                 os.dup2(previous, 2)
                 os.close(previous)
-        status.write("completed" if reason == "TIME_LIMIT" else "stopped", reason)
-        return 0
     except Exception as error:
         if isinstance(error, InvalidEventPolicy):
             reason = "EVENT_POLICY_INVALID"

@@ -170,3 +170,31 @@ class CameraLabTests(APITestCase):
                     self.assertTrue((folder / "context.json").exists())
                     self.assertTrue((folder / "evidence.jpg").exists())
                     self.assertTrue(AnalysisRunSnapshot.objects.filter(pk=run.pk).exists())
+
+    def test_drained_eof_is_terminal_even_when_its_detector_remains_warm(self):
+        camera = inventory()["lab-cam-01"]
+        with TemporaryDirectory() as root, self.settings(MEDIA_ROOT=root):
+            snapshot = AnalysisRunSnapshot.objects.create(
+                pk=uuid4(), source_sha256=camera.spatial_key, profile=camera.profile,
+                configuration=default_document(camera), config_sha256="a" * 64,
+            )
+            run = CameraRun.objects.create(snapshot=snapshot, camera_id=camera.id, managed=True,
+                                           playback={"stop_requested": {"reason": "media_eof"}})
+            folder = run_dir(run.pk)
+            folder.mkdir(parents=True)
+            process = Mock(operix_reuse_key=("camera", 960, 540))
+            process.poll.return_value = None
+            status = folder / "status.json"
+            status.write_text(json.dumps({"status": "stopped", "awaiting_next": True,
+                                          "analysis_run_id": str(uuid4())}), encoding="ascii")
+            with (patch.dict("apps.analysis.cameras._processes", {run.pk: process}),
+                  patch.dict("apps.analysis.cameras._warm_workers", clear=True) as warm):
+                status_for(run)
+                self.assertTrue(run.active)
+                self.assertNotIn(camera.id, warm)
+                status.write_text(json.dumps({"status": "stopped", "awaiting_next": True,
+                                              "analysis_run_id": str(run.pk)}), encoding="ascii")
+                status_for(run)
+                self.assertFalse(run.active)
+                self.assertEqual(run.terminal_state, "stopped")
+                self.assertIs(warm[camera.id][0], process)

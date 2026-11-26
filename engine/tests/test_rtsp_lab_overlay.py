@@ -13,6 +13,7 @@ import numpy as np
 from operix_engine.detection import BoundingBox, Detection
 from operix_engine.byte_tracker import ByteTrackConfig, ByteTracker
 from operix_engine.dual_perception import ClassPerceptionChannel, SinglePerception
+from operix_engine.fixed_equipment import FixedEquipment
 from operix_engine.operational_config import OperationalConfig, Zone
 from operix_engine.rtsp_lab_overlay import MAX_BYTES, MAX_ITEMS, MAX_OBJECTS, OverlayMetadata, frame_fingerprint
 from operix_engine.rtsp_pilot import Frame
@@ -27,33 +28,47 @@ RECEIVED_UTC = datetime(2026, 11, 23, tzinfo=timezone.utc)
 
 
 class OverlayTests(TestCase):
+    def test_fixed_equipment_requires_both_reviewed_geometry_and_current_appearance(self):
+        shape = BoundingBox(8, 12, 24, 36)
+        false_forklift = Detection(1, "forklift", .8, shape)
+        person = Detection(0, "person", .9, shape)
+        forklift = Detection(1, "forklift", .8, BoundingBox(35, 12, 51, 36))
+        screen = np.full((48, 64, 3), 30, np.uint8)
+        mask = FixedEquipment([{"box": [.125, .25, .375, .75], "luma_8x8": "1e" * 64}])
+        self.assertEqual(mask((false_forklift, person, forklift), screen), (person, forklift))
+        screen[12:36, 8:24] = 150
+        self.assertEqual(mask((false_forklift, person), screen), (false_forklift, person))
+        self.assertEqual(mask.suppressed, 1)
+
     def test_experimental_equipment_shares_display_id_only_on_observed_frames(self):
         fork = Detection(1, "forklift", .8, BoundingBox(19, 5, 24, 20))
         jack = Detection(2, "pallet_jack", .14, fork.bounding_box)
         weak = Detection(2, "pallet_jack", .028, fork.bounding_box)
         detector = mock.Mock()
-        detector.detect.side_effect = [(fork,), (fork,), (fork,), (jack,), (fork,), (jack,), (weak,)]
+        detector.detect.side_effect = [(fork, jack), (fork,), (fork,), (jack,), (fork,),
+                                       (jack,), (jack,), (jack,), (weak,)]
         channels = SimpleNamespace(person=ClassPerceptionChannel("person", None, ByteTracker()),
                                    forklift=ClassPerceptionChannel("forklift", None, ByteTracker()))
         display = ByteTracker(ByteTrackConfig(track_high_thresh=.1, track_low_thresh=0,
                                                new_track_thresh=.1, fuse_score=False))
         perception = SinglePerception(channels, detector, {"person": .25, "forklift": .2, "pallet_jack": .1},
                                       display_tracker=display)
-        views = [perception.process(self.image)[0] for _ in range(7)]
-        equipment = [view.display_equipment[0] for view in views[:6]]
+        views = [perception.process(self.image)[0] for _ in range(9)]
+        self.assertEqual(len(views[0].display_equipment), 1)
+        equipment = [view.display_equipment[0] for view in views[:8]]
         self.assertEqual({item.track_id for item in equipment}, {1})
         self.assertEqual([item.role for item in equipment],
-                         ["industrial_equipment"] * 2 + ["forklift"] + ["industrial_equipment"] * 3)
+                         ["industrial_equipment"] * 2 + ["forklift"] * 5 + ["industrial_equipment"])
         self.assertIs(equipment[3].observation, jack)
         self.assertEqual(views[3].forklift_tracks, ())
         self.assertEqual(views[5].forklift_tracks, ())
-        self.assertEqual(views[6].display_equipment, ())
+        self.assertEqual(views[8].display_equipment, ())
         producer = self.producer()
         producer.observe(Frame(3, 1, 1., 0., self.image), (), epoch=1, received_utc=RECEIVED_UTC,
                          spatial_allowed=True, display_equipment=views[3].display_equipment)
         producer.publish(1.)
         box, = self.read()["items"][0]["objects"]
-        self.assertEqual(box["role"], "industrial_equipment")
+        self.assertEqual(box["role"], "forklift")
         self.assertEqual(box["observation"], {"class_id": 2, "class_name": "pallet_jack", "confidence": .14})
 
     def test_marked_contacts_use_motor_distance_and_lose_metres_when_framing_changes(self):
