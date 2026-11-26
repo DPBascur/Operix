@@ -19,7 +19,7 @@ from rest_framework import status
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from config.access import CanAnalyze, request_role
+from config.access import CanAnalyze, HasOperixRole, request_role
 from apps.events.publication import event_publisher_environment
 
 from .catalog import SHA256
@@ -42,21 +42,34 @@ class AnalysisView(APIView):
 
 
 class ProfileListView(AnalysisView):
+    permission_classes = [HasOperixRole]
+
     def get(self, request):
         suite = request.query_params.get("suite")
         if suite not in (None, "real", "simulation"):
             return Response({"detail": "Colección de perfiles inválida"}, status=400)
-        profiles = profile_catalog(suite)
+        readonly = request_role(request) == "viewer"
+        profiles = profile_catalog("real" if readonly else suite)
         for profile in profiles:
             demo = profile["default_demo_video"]
             if demo is not None:
                 demo["video_url"] = reverse("analysis-demo-source", args=[profile["id"], demo["id"]])
-                demo["session_create_url"] = reverse("analysis-session-create")
+                if not readonly:
+                    demo["session_create_url"] = reverse("analysis-session-create")
+        if readonly:
+            profiles = [{"id": profile["id"], "display_name": profile["display_name"],
+                         "default_demo_video": profile["default_demo_video"]} for profile in profiles]
         return Response(profiles)
 
 
 class DemoSourceView(AnalysisView):
+    permission_classes = [HasOperixRole]
+
     def get(self, request, profile, source_id):
+        if request_role(request) == "viewer" and not any(
+                item["id"] == profile and (item["default_demo_video"] or {}).get("id") == source_id
+                for item in profile_catalog("real")):
+            raise Http404
         try:
             path = get_demo_video(profile, source_id)
         except ValueError:

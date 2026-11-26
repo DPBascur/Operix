@@ -1,6 +1,6 @@
 import { apiFetch } from "@/services/browser-session";
 import { environment } from "@/config/environment";
-import { sourceKind, sourceNames } from "@/features/dashboard/history-model";
+import { eventSpatialName, sourceKind, sourceNames } from "@/features/dashboard/history-model";
 import { eventEvidence } from "@/features/events/event-detail-model";
 import type {
   AnalysisOverview,
@@ -46,8 +46,8 @@ export class ApiAdapter implements FrontendDataAdapter {
     return payload.map((event) => ({
       id: event.id,
       title: eventTypeName(event.event_type),
-      zone: event.zone_id,
-      rule: `${event.rule_id} · v${event.rule_version}`,
+      zone: eventSpatialName(event.source, "zone", event.zone_id),
+      rule: `${eventSpatialName(event.source, "rule", event.rule_id)} · v${event.rule_version}`,
       objects: eventSubjects(event),
       source:
         typeof event.source?.filename === "string"

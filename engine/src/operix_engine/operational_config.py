@@ -83,9 +83,14 @@ class RuleConfig:
     version: int
     enabled: bool
     parameters: Mapping[str, object]
+    name: str | None = None
 
     def __post_init__(self) -> None:
         _nonempty_text(self.rule_id, "rule_id")
+        if self.name is not None:
+            _nonempty_text(self.name, "name")
+            if len(self.name) > 100:
+                raise OperationalConfigError("El nombre de la regla admite hasta 100 caracteres")
         if type(self.version) is not int or self.version <= 0:
             raise OperationalConfigError("version de regla debe ser entero positivo")
         if type(self.enabled) is not bool:
@@ -251,10 +256,11 @@ def load_operational_config(path: str | Path) -> OperationalConfig:
     rules = tuple(
         RuleConfig(
             **_object_fields(
-                item,
+                {key: value for key, value in item.items() if key != "name"} if isinstance(item, dict) else item,
                 "rule",
                 {"rule_id", "version", "enabled", "parameters"},
-            )
+            ),
+            name=item.get("name"),
         )
         for item in root["rules"]
     )

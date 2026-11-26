@@ -15,6 +15,9 @@ import { OperixScanLoader } from "@/components/ui/operix-scan-loader";
 import { Button } from "@/components/ui/button";
 import { environment } from "@/config/environment";
 import { eventTypeName } from "@/services/event-contract";
+import { cameraLabService } from "@/services/camera-lab.service";
+import { useCameraData } from "@/features/sources/camera-overview";
+import { usePageVisible } from "@/features/sources/camera-visibility";
 import {
   enterTransition,
   sectionTransition,
@@ -23,6 +26,7 @@ import {
 } from "@/lib/motion/presets";
 import {
   historyHref,
+  eventSpatialName,
   sourceNames,
   parseHistory,
   parseFrequency,
@@ -61,6 +65,8 @@ export function HistoricalDashboard({
   initialSource?: string;
 }) {
   const reduceMotion = useReducedMotion();
+  const visible = usePageVisible();
+  const cameraData = useCameraData(cameraLabService.list, 5000);
   const currentMonth = new Date().toISOString().slice(0, 7);
   const [month, setMonth] = useState(initialMonth ?? currentMonth);
   const anchor = new Date(`${currentMonth}-01T00:00:00Z`);
@@ -76,7 +82,7 @@ export function HistoricalDashboard({
   const [zone, setZone] = useState("");
   const [video, setVideo] = useState("");
   const [facets, setFacets] = useState<{
-    zones: { label: string }[];
+    zones: { label: string; name: string }[];
     videos: { sha: string; name: string }[];
   }>({ zones: [], videos: [] });
   function resetFacets() {
@@ -112,12 +118,13 @@ export function HistoricalDashboard({
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
+    if (!visible) return;
     let active = true;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    let timer: ReturnType<typeof setTimeout>;
+    let last: string | undefined;
     async function load() {
-      setLoading(true);
-      setError(null);
+      if (!last) setLoading(true);
       try {
         if (!environment.apiBaseUrl)
           throw new Error(
@@ -131,22 +138,21 @@ export function HistoricalDashboard({
           "occurred_before",
           monthUtcBounds(bounds.previous.slice(0, 7)).end,
         );
-        const endpoints = [
-          `${base}/events/?${applied}`,
-          `${base}/events/frequencies/?${applied}`,
-          `${base}/events/frequencies/?${previous}`,
-        ];
-        const responses = await Promise.all(
-          endpoints.map((url) =>
-            apiFetch(url, { cache: "no-store", signal: controller.signal }),
-          ),
-        );
-        if (responses.some((response) => !response.ok))
-          throw new Error(
-            "No fue posible consultar los registros. Revise la conexión y vuelva a intentar.",
-          );
-        const [eventsPayload, currentPayload, previousPayload] =
-          await Promise.all(responses.map((response) => response.json()));
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
+        const get = async (path: string) => {
+          const response = await apiFetch(`${base}${path}`, { cache: "no-store", signal });
+          if (!response.ok) throw new Error("No fue posible consultar los registros. Revisa la conexión.");
+          return response.json();
+        };
+        const currentPayload = await get(`/events/frequencies/?${applied}`);
+        const signature = JSON.stringify(currentPayload);
+        if (signature === last) {
+          if (active) setError(null);
+          return;
+        }
+        const [eventsPayload, previousPayload] = await Promise.all([
+          get(`/events/?${applied}`), get(`/events/frequencies/?${previous}`),
+        ]);
         const data = parseHistory(eventsPayload);
         const current = parseFrequency(currentPayload);
         const previousFrequency = parseFrequency(previousPayload);
@@ -157,6 +163,8 @@ export function HistoricalDashboard({
           previousFrequency,
         );
         if (active) {
+          last = signature;
+          setError(null);
           setRecords(data);
           if (!zone && !video)
             setFacets({ zones: summary.zones, videos: summary.videos });
@@ -180,17 +188,19 @@ export function HistoricalDashboard({
       } catch (cause) {
         if (active) setError(historyError(cause));
       } finally {
-        clearTimeout(timeout);
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          timer = setTimeout(() => void load(), 8000);
+        }
       }
     }
     void load();
     return () => {
       active = false;
-      clearTimeout(timeout);
+      clearTimeout(timer);
       controller.abort();
     };
-  }, [applied, queryKey, month, revision, zone, video]);
+  }, [applied, queryKey, month, revision, zone, video, visible]);
   const summary = useMemo(
     () =>
       frequencies?.key === queryKey
@@ -290,7 +300,7 @@ export function HistoricalDashboard({
               resetFacets();
             }}
           >
-            <option value="">Todas</option>
+            <option value="">Fuentes, salvo laboratorio</option>
             {Object.entries(sourceNames).map(([key, name]) => (
               <option key={key} value={key}>
                 {name}
@@ -307,9 +317,9 @@ export function HistoricalDashboard({
                 onChange={(event) => setZone(event.target.value)}
               >
                 <option value="">Todas las zonas</option>
-                {facets.zones.map(({ label }) => (
+                {facets.zones.map(({ label, name }) => (
                   <option key={label} value={label}>
-                    {label}
+                    {name}
                   </option>
                 ))}
               </select>
@@ -347,7 +357,7 @@ export function HistoricalDashboard({
       <p className="history-source-caption">
         Eventos registrados en el período UTC seleccionado. Cada evento indica
         una condición configurada satisfecha. Una carga manual puede ser un
-        ensayo.{!overview && " La frecuencia no representa nivel de riesgo."}
+        ensayo.{!source && " Para incluir eventos de cámaras, selecciona Cámara de laboratorio."}
       </p>
       {!error && frequencies?.key !== queryKey ? (
         <OperixScanLoader
@@ -478,7 +488,7 @@ export function HistoricalDashboard({
                       <div>
                         <h3>Recurrencia por zona</h3>
                         <p>
-                          {summary.zones[0].label} reúne{" "}
+                          {summary.zones[0].name} reúne{" "}
                           {summary.zones[0].count} de {summary.total} registros
                           del período.
                         </p>
@@ -503,7 +513,7 @@ export function HistoricalDashboard({
                                 zone_id: z.label,
                               })}
                             >
-                              {z.label}
+                              {z.name}
                             </Link>
                             <b>{z.count}</b>
                           </div>
@@ -513,7 +523,7 @@ export function HistoricalDashboard({
                             aria-valuemin={0}
                             aria-valuemax={summary.total}
                             aria-valuenow={z.count}
-                            aria-label={z.label}
+                            aria-label={z.name}
                           >
                             <motion.span
                               className="zone-frequency-fill"
@@ -592,6 +602,21 @@ export function HistoricalDashboard({
                     }))}
                     total={summary.total}
                   />
+                  {summary.cameras.length > 0 && <IndicatorRanking
+                    title="Eventos por cámara"
+                    rows={summary.cameras.map(({ label, count }) => ({
+                      key: label, count, label: cameraData.data?.cameras.find(({ id }) => id === label)?.name ?? label,
+                      href: historyHref(applied, { camera_id: label }),
+                    }))}
+                    total={summary.total}
+                  />}
+                  {summary.rules.length > 0 && <IndicatorRanking
+                    title="Reglas con eventos"
+                    rows={summary.rules.slice(0, 10).map(({ label, name, count }) => ({
+                      key: label, label: name, count, href: historyHref(applied, { search: label }),
+                    }))}
+                    total={summary.total}
+                  />}
                   <IndicatorRanking
                     title="Eventos por procedencia"
                     appearance="shares"
@@ -667,7 +692,9 @@ export function HistoricalDashboard({
                           >
                             {eventName(e.event_type)}
                           </Link>
-                          <span>{e.zone_id}</span>
+                          <span>{eventSpatialName(e.source, "zone", e.zone_id)}</span>
+                          {e.rule_id && eventSpatialName(e.source, "rule", e.rule_id) !== e.rule_id &&
+                            <span>{eventSpatialName(e.source, "rule", e.rule_id)}</span>}
                         </div>
                         <time dateTime={e.occurred_at}>
                           {formatHistoryTime(e.occurred_at)}

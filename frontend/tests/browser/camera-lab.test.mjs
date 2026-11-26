@@ -550,6 +550,12 @@ test("catalog uses still previews while monitoring and surveillance use live vid
   assert.equal(await evaluate(`document.querySelector('a[href="/monitoring/display"]').target`), "_blank");
   await waitFor(() => evaluate(`performance.getEntriesByType('resource').some(e => e.name.includes('/live/index.m3u8'))`), "HLS connection");
   const grid = `${catalog}.querySelector('ul[data-count]')`;
+  await evaluate(`void (window.firstTile = ${grid}.querySelector('[data-camera-id="lab-cam-01"]'))`);
+  await fixture({ labCameraStatus: "stopped" });
+  await waitFor(() => evaluate(`window.firstTile?.textContent.includes('Detenida')`), "transient stopped status");
+  assert.equal(await evaluate(`${count} === 3 && window.firstTile === ${grid}.querySelector('[data-camera-id="lab-cam-01"]')`), true);
+  await fixture({ labCameraStatus: "analyzing" });
+  await waitFor(() => evaluate(`!!window.firstTile?.querySelector('video')`), "same camera resumes");
   const geometry = () => evaluate(`Array.from(${grid}.children, node => node.offsetHeight)`);
   const initial = await geometry();
   const layer = `${catalog}?.querySelector('button[aria-label="Capas y diagnóstico"]')`;
@@ -582,7 +588,7 @@ test("catalog uses still previews while monitoring and surveillance use live vid
   await call("Page.navigate", { url: `${base}/monitoring/display` });
   await waitFor(() => evaluate(`${count} === 1`), "surveillance reuses the active camera");
   assert.equal(await evaluate("document.querySelector('#operix-sidebar') === null"), true);
-  assert.equal(await evaluate(`Boolean(${catalog}.querySelector('video'))`), true);
+  await waitFor(() => evaluate(`Boolean(${catalog}.querySelector('video'))`), "surveillance player's viewport observer");
   await call("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
   await fixture({ cameraCount: 3 });
   await waitFor(() => evaluate(`${count} === 3`), "three surveillance cameras");

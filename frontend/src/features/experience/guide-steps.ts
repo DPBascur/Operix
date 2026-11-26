@@ -16,15 +16,21 @@ const sources: GuideStep = {
     '.source-card a[href*="profile="], .source-card a[href*="source=manual"]',
   title: "Selecciona una fuente",
   description:
-    "Abre una demo o elige un archivo propio. Puedes usar los controles de esta página y retomar la guía desde el panel.",
+    "Consulta las cámaras configuradas o abre una demo o archivo propio en Análisis. La vista previa de una cámara se solicita cuando la abres.",
+};
+const monitoring: GuideStep = {
+  route: "/monitoring",
+  target: 'a[href="/monitoring/display"]',
+  title: "Supervisa las señales",
+  description: "Monitoreo muestra las cámaras activas. Abre la pantalla de vigilancia en otra pestaña para dejar un mosaico a pantalla completa. Cada tarjeta permanece visible si la señal cambia o se interrumpe.",
 };
 const analysis: GuideStep = {
   route: "/analysis",
   target:
-    ".analysis-context-button:has(input[type=file]:enabled), .analysis-profile[aria-pressed=true]",
-  title: "Comprueba el escenario",
+    'nav[aria-label="Colección de Análisis"]',
+  title: "Elige grabaciones o simulaciones",
   description:
-    "Confirma que el video y el perfil coincidan con el escenario que quieres revisar. El perfil determina la demo y su configuración inicial.",
+    "Elige Grabaciones reales o Simulaciones de prueba y selecciona el perfil A, B o C. Si trabajas con un archivo propio, usa Cambiar fuente.",
 };
 const events: GuideStep = {
   route: "/events",
@@ -50,7 +56,7 @@ const calibration: GuideStep = {
   target: '[data-guide="calibration"]',
   title: "Decide si necesitas calibración",
   description:
-    "Las medidas en metros requieren una cámara fija y referencias físicas conocidas. Un encuadre inválido suspende las medidas dependientes de esa geometría.",
+    "Captura el fotograma para buscar ArUco. Sin marcadores, marca sobre la imagen un rectángulo medido en Calibración asistida o manual. Si no conoces medidas físicas, continúa con distancia normalizada.",
   optional:
     "Abre Zonas, calibración y reglas para localizar Calibración del suelo.",
 };
@@ -61,6 +67,13 @@ export function guideSteps(
 ): GuideStep[] {
   if (role === "viewer") {
     return [
+      monitoring,
+      {
+        route: "/sources",
+        target: ".source-card video[controls], #laboratorio-camaras a[href='/monitoring']",
+        title: "Reproduce fuentes autorizadas",
+        description: "En Fuentes puedes reproducir las grabaciones disponibles y consultar el estado de las cámaras. Selecciona Centro de monitoreo para ver las señales en vivo.",
+      },
       {
         route: "/indicators",
         target: "#shared-indicator-month",
@@ -86,6 +99,7 @@ export function guideSteps(
           "Consulta la actividad registrada y abre los indicadores o el historial desde esta vista.",
       },
       sources,
+      monitoring,
       analysis,
       {
         route: "/zones",
@@ -109,8 +123,22 @@ export function guideSteps(
         target: ".history-controls select",
         title: "Consulta indicadores",
         description:
-          "Compara la evolución y recurrencia de los eventos registrados por período y procedencia.",
+          "Filtra por período, condición, zona o video. Selecciona Cámara de laboratorio para revisar eventos por cámara y abre el historial desde un gráfico.",
       },
+      ...(role === "administrator" ? [
+        {
+          route: "/admin/camera-lab",
+          target: '#incorporar-camara, main button',
+          title: "Administra el laboratorio RTSP",
+          description: "Activa el laboratorio para transmitir las grabaciones autorizadas. Edita la lista de cada cámara para ordenar los videos y decidir si se repiten.",
+        },
+        {
+          route: "/users",
+          target: "main form, main table",
+          title: "Gestiona usuarios",
+          description: "Asigna el rol apropiado para cada cuenta. El visualizador puede reproducir señales autorizadas y consultar indicadores compartidos.",
+        },
+      ] : []),
       {
         route: "/account",
         target: "#current",
@@ -139,7 +167,7 @@ export function guideSteps(
       target: '[data-guide="rules"]',
       title: "Prepara una regla",
       description:
-        "La proximidad puede depender de distancia y duración. El movimiento confirmado exige observaciones suficientes. El ingreso observado requiere una transición desde fuera de la zona.",
+        "Elige Crear regla y dale un nombre. Selecciona qué observar, los objetos y la zona. Completa las medidas solicitadas y revisa la descripción antes de guardar.",
       optional: "Abre Zonas, calibración y reglas para localizar Reglas.",
     },
     {
@@ -163,7 +191,7 @@ export function guideSteps(
       target: "#analysis-inspector-trigger",
       title: "Interpreta el progreso",
       description:
-        "El panel muestra fotogramas procesados y FPS del Motor. El resultado final se habilita cuando termina el procesamiento.",
+        "Durante el proceso se muestran fotogramas muestreados. Al terminar, reproduce el MP4 anotado. Una caja identifica una detección y el símbolo ≈ indica una posición estimada en monitoreo.",
       optional: "Las métricas aparecen cuando hay una sesión de análisis.",
     },
     events,

@@ -65,7 +65,7 @@ export function LoginExperience() {
                     ? URL.parse(nextValue, window.location.origin)
                     : null;
                 const fallback =
-                  account.role === "viewer" ? "/indicators" : "/";
+                  account.role === "viewer" ? "/monitoring" : "/";
                 setUser(account);
                 router.replace(
                   next &&

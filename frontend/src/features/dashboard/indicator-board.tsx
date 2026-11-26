@@ -34,7 +34,7 @@ export function IndicatorMetrics({
     {
       title: "Zona con más registros",
       Icon: MapPin,
-      label: zone?.label,
+      label: zone?.name,
       count: zone?.count,
       tied: zone && summary.zones[1]?.count === zone.count,
       href: zone && historyHref(filters, { zone_id: zone.label }),

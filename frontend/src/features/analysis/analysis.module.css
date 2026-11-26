@@ -402,3 +402,37 @@
   margin: 1.25rem 0 0.5rem;
   font-weight: 650;
 }
+.suiteSwitch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.125rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+  background: var(--surface-muted);
+  max-width: 100%;
+}
+
+.suiteSwitch a {
+  min-height: 44px;
+  padding-inline: 0.65rem;
+  text-align: center;
+  white-space: normal;
+}
+
+.suiteSwitch a[aria-current="page"] {
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.suiteSwitch a[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 47.999rem) {
+  .suiteSwitch {
+    grid-column: 1 / -1;
+  }
+}

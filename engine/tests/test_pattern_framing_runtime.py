@@ -164,7 +164,7 @@ class LabPatternTests(TestCase):
                         _, loaded = lab.load_context(output, path)
                         self.assertEqual(loaded.calibration, snapshot)
                     else:
-                        with self.assertRaisesRegex(ValueError, "patrón confirmado"):
+                        with self.assertRaisesRegex(ValueError, "referencia confirmada"):
                             lab.load_context(output, path)
 
     def test_runtime_uses_metric_geometry_only_while_verified_and_resets_rule_continuity(self):

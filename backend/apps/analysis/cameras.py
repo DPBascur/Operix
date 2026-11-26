@@ -26,12 +26,12 @@ from rest_framework.views import APIView
 
 from apps.events.models import Event
 from apps.events.publication import event_publisher_environment
-from config.access import CanAnalyze, request_role
+from config.access import CanAnalyze, HasOperixRole, request_role
 from . import camera_registry
 from .catalog import load_catalog, resolve_policy
 from .models import AnalysisRunSnapshot, CameraRevision, CameraRun
 from .sessions import (
-    ROOT, active_perception, config_bytes, local_event_api_url, rule_snapshot,
+    ROOT, active_perception, config_bytes, local_event_api_url, opened_sources, rule_snapshot,
 )
 from .validation import validate_spatial
 
@@ -189,9 +189,37 @@ def effective(camera, document, owner_id, *, saved=None):
     return document, policy
 
 
-def camera_json(request, camera):
+def camera_status(camera, run, state, control):
+    if not camera_registry.automatic(camera) or control is None:
+        return state
+    if not control.enabled or not control.cameras.get(camera.id, False):
+        return "stopped"
+    progress = control.playback.get(camera.id, {})
+    if progress.get("phase") == "finished":
+        return "stopped"
+    if progress.get("blocked") or progress.get("phase") == "duration_blocked":
+        return "error"
+    stop = (run.playback if run else {}).get("stop_requested") or {}
+    transition = progress.get("last_transition") or {}
+    if stop.get("reason") in {"media_eof", "playlist_changed"} and run.active:
+        return "switching"
+    if state in {"analyzing", "overloaded", "no_signal", "reconnecting", "transmitting"}:
+        return state
+    if progress.get("failures") or transition.get("outcome") == "interrupted":
+        return "reconnecting"
+    if transition.get("reason") in {"media_eof", "playlist_changed"}:
+        return "switching"
+    return "connecting" if progress.get("token") else state
+
+
+def camera_json(request, camera, *, control=None, catalog=False):
     run = last_run(camera.id)
     state, metrics, runtime = status_for(run)
+    if catalog:
+        state = camera_status(camera, run, state, control)
+    if catalog and request_role(request) == "viewer":
+        return {"id": camera.id, "name": camera.name, "status": state, "automatic": True,
+                "view_only": True, "preview_url": None}
     active_snapshot = run.snapshot if run and run.active else None
     capture_camera = replace(camera, provenance=run.provenance) if active_snapshot else camera
     saved = latest_revision(capture_camera)
@@ -214,7 +242,8 @@ def camera_json(request, camera):
         from .lab_control import CONTROL_ID, publisher_ack
         from .models import CameraLabControl
 
-        control = CameraLabControl.objects.filter(pk=CONTROL_ID).first()
+        if not catalog:
+            control = CameraLabControl.objects.filter(pk=CONTROL_ID).first()
         playback = control.playback.get(camera.id, {}) if control else {}
         playlist = control.playlists.get(camera.id) if control else None
         assigned = bool(playlist.get("media_ids")) if playlist is not None else camera.provenance is not None
@@ -291,7 +320,8 @@ def calibration_issue(camera, document, run, metrics):
     calibration = document.get("calibration")
     if not calibration:
         return None
-    if (calibration.get("pattern_evidence") or {}).get("capture_signature") != camera_capture_signature(camera):
+    evidence = calibration.get("pattern_evidence") or calibration.get("manual_evidence") or {}
+    if evidence.get("capture_signature") != camera_capture_signature(camera):
         return "Cambió la fuente o el encuadre configurado. Vuelva a calibrar la cámara."
     prior = (run.snapshot.configuration.get("calibration") or {}) if run else {}
     if (prior.get("sha256") == calibration.get("sha256")
@@ -311,9 +341,9 @@ def checked_document(camera, document):
         raise ValidationError(str(exc)) from None
     calibration = checked.get("calibration")
     if calibration is not None:
-        evidence = calibration.get("pattern_evidence")
+        evidence = calibration.get("pattern_evidence") or calibration.get("manual_evidence")
         if not evidence:
-            raise ValidationError("Confirme una propuesta de patrón para esta cámara.")
+            raise ValidationError("Confirme una calibración vinculada al fotograma de esta cámara.")
     return checked
 
 
@@ -338,14 +368,28 @@ def recording_configuration(camera, saved):
 
 
 class CameraInventoryView(APIView):
-    permission_classes = [CanAnalyze]
+    permission_classes = [HasOperixRole]
 
     def get(self, request):
+        from .lab_control import CONTROL_ID
+        from .models import CameraLabControl
+
+        control = CameraLabControl.objects.filter(pk=CONTROL_ID).first()
+        readonly = request_role(request) == "viewer"
         return Response({
             "enabled": camera_registry.enabled(), "capacity": camera_registry.capacity(),
             "managed": camera_registry.managed(),
             "can_edit": request_role(request) in {"administrator", "safety_lead"},
-            "cameras": [camera_json(request, camera) for camera in camera_registry.inventory().values()],
+            "laboratory_active": control.enabled if control else None,
+            **({} if readonly else {"file_analyses": sum(
+                not session._closed and session.state in {"preparing", "processing"}
+                for session in opened_sources(request.user.pk).values()
+            )}),
+            "cameras": [
+                camera_json(request, camera, control=control, catalog=True)
+                for camera in camera_registry.inventory().values()
+                if not readonly or camera_registry.automatic(camera)
+            ],
         })
 
 
@@ -410,6 +454,7 @@ class CameraDetailView(CameraView):
         for rule in document["rules"]:
             old = previous_rules.get(rule["rule_id"])
             changed = (not old or any(old[k] != rule[k] for k in ("enabled", "parameters"))
+                       or old.get("name") != rule.get("name")
                        or previous["zones"] != document["zones"] or previous.get("motion") != document.get("motion")
                        or prior_calibration != calibration)
             version = max(versions.get(rule["rule_id"], 0), old["version"] if old else 0)

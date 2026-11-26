@@ -40,6 +40,7 @@ type Zone = {
 };
 type Rule = {
   rule_id: string;
+  name?: string;
   version: number;
   enabled: boolean;
   parameters: Record<string, string | number | boolean>;
@@ -70,9 +71,9 @@ const purposes = {
   proximity: "Área de proximidad",
 };
 const kinds = {
-  zone_dwell: "Permanencia",
-  zone_entry: "Ingreso observado",
-  person_forklift_proximity: "Proximidad",
+  zone_dwell: "Permanencia en una zona",
+  zone_entry: "Ingreso observado a una zona",
+  person_forklift_proximity: "Proximidad entre persona y montacargas",
   zone_coexistence: "Presencia simultánea",
 };
 
@@ -83,12 +84,131 @@ function describeRule(rule: Rule, area?: Zone) {
   if (p.kind === "zone_entry")
     return `Registrar el ingreso observado de ${object} en ${where}.`;
   if (p.kind === "zone_dwell")
-    return `Registrar la permanencia de ${object} en ${where} durante ${p.min_duration_s} s.`;
+    return `Registrar la permanencia de ${object} en ${where} durante ${p.min_duration_s === "" ? "la duración que indiques" : `${p.min_duration_s} s`}.`;
   const separation =
     p.kind === "person_forklift_proximity"
       ? ` a una separación máxima de ${p.max_distance} ${p.distance_unit === "m" ? "m" : "unidades de imagen"}`
       : "";
-  return `Registrar la presencia de una persona y un montacargas en ${where}${separation} durante ${p.minimum_duration_seconds} s.`;
+  return `Registrar la presencia de una persona y un montacargas en ${where}${separation} durante ${p.minimum_duration_seconds === "" ? "la duración que indiques" : `${p.minimum_duration_seconds} s`}.`;
+}
+
+type RuleKind = keyof typeof kinds;
+
+function ruleParameters(kind: RuleKind, zoneId: string): Rule["parameters"] {
+  if (kind === "zone_dwell" || kind === "zone_entry")
+    return { kind, zone_id: zoneId, class_name: "person", min_duration_s: kind === "zone_entry" ? 0 : "" };
+  return {
+    kind, zone_id: zoneId, person_class: "person", forklift_class: "forklift",
+    max_distance: kind === "zone_coexistence" ? Math.SQRT2 : "", minimum_duration_seconds: "",
+  };
+}
+
+function ruleReady(rule: Rule, zones: Zone[]) {
+  const p = rule.parameters;
+  const zone = zones.find((item) => item.zone_id === p.zone_id && item.enabled !== false);
+  const duration = p.min_duration_s ?? p.minimum_duration_seconds;
+  return Boolean(
+    rule.name?.trim() && zone &&
+    (p.kind !== "zone_entry" || zone.purpose === "restricted") &&
+    typeof duration === "number" && Number.isFinite(duration) && duration >= 0 &&
+    (p.kind !== "person_forklift_proximity" ||
+      (typeof p.max_distance === "number" && Number.isFinite(p.max_distance) && p.max_distance >= 0 &&
+       (p.distance_unit === "m" || p.max_distance <= Math.SQRT2))),
+  );
+}
+
+function RuleFields({ rule, zones, motionAvailable, metricAvailable, onChange }: {
+  rule: Rule;
+  zones: Zone[];
+  motionAvailable: boolean;
+  metricAvailable: boolean;
+  onChange: (next: Rule) => void;
+}) {
+  const p = rule.parameters;
+  const pair = p.kind === "person_forklift_proximity" || p.kind === "zone_coexistence";
+  const proximity = p.kind === "person_forklift_proximity";
+  const durationField = pair ? "minimum_duration_seconds" : "min_duration_s";
+  const availableZones = zones.filter((zone) => zone.enabled !== false &&
+    (p.kind !== "zone_entry" || zone.purpose === "restricted"));
+  function parameter(key: string, value: string | number | boolean) {
+    onChange({ ...rule, parameters: { ...p, [key]: value } });
+  }
+  return (
+    <div className={styles.coordinates}>
+      <label>Nombre de la regla
+        <input className="input" maxLength={100} value={rule.name ?? ""} onChange={(event) => {
+          const name = event.currentTarget.value;
+          onChange({ ...rule, name: name.trim() ? name : undefined });
+        }} />
+      </label>
+      <label>¿Qué quieres supervisar?
+        <select className="input" value={String(p.kind)} onChange={(event) => {
+          const kind = event.target.value as RuleKind;
+          const eligible = zones.filter((zone) => zone.enabled !== false &&
+            (kind !== "zone_entry" || zone.purpose === "restricted"));
+          const selected = eligible.find((zone) => zone.zone_id === p.zone_id) ?? eligible[0];
+          onChange({ ...rule, parameters: ruleParameters(kind, selected?.zone_id ?? "") });
+        }}>
+          {Object.entries(kinds).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
+        </select>
+      </label>
+      {pair ? <p><strong>Objetos</strong> · Persona y montacargas</p> :
+        <label>Objeto
+          <select className="input" value={String(p.class_name)} onChange={(e) => parameter("class_name", e.target.value)}>
+            <option value="person">Persona</option><option value="forklift">Montacargas</option>
+          </select>
+        </label>}
+      <label>Zona
+        <select className="input" value={String(p.zone_id)} onChange={(e) => parameter("zone_id", e.target.value)}>
+          <option value="">Elige una zona</option>
+          {!availableZones.some((zone) => zone.zone_id === p.zone_id) && p.zone_id &&
+            <option value={String(p.zone_id)} disabled>Zona actual no elegible</option>}
+          {availableZones.map((zone) => <option key={zone.zone_id} value={zone.zone_id}>{zone.name}</option>)}
+        </select>
+      </label>
+      {p.kind === "zone_entry" && !availableZones.length && <p>Marca una zona como restringida en la pestaña Zonas.</p>}
+      {proximity && <>
+        <label>Unidad de distancia
+          <select className="input" value={String(p.distance_unit ?? "normalized")} onChange={(e) => parameter("distance_unit", e.target.value)}>
+            <option value="normalized">Distancia normalizada en la imagen</option>
+            <option value="m" disabled={!metricAvailable}>Metros aproximados</option>
+          </select>
+        </label>
+        <label>Distancia máxima
+          <input className="input" type="number" min="0" step="any" value={String(p.max_distance ?? "")}
+            onChange={(e) => parameter("max_distance", e.target.value === "" ? "" : e.target.valueAsNumber)} />
+        </label>
+      </>}
+      {p.kind !== "zone_entry" && <label>Duración mínima (s)
+        <input className="input" type="number" min="0" step="any" value={String(p[durationField] ?? "")}
+          onChange={(e) => parameter(durationField, e.target.value === "" ? "" : e.target.valueAsNumber)} />
+      </label>}
+      <p className={styles.notice}>{describeRule(rule, zones.find((zone) => zone.zone_id === p.zone_id))}</p>
+      <details>
+        <summary>Configuración avanzada</summary>
+        <label><input type="checkbox" checked={rule.enabled}
+          onChange={(e) => onChange({ ...rule, enabled: e.target.checked })} /> Habilitada</label>
+        <label>ID de regla
+          <input className="input" value={rule.rule_id} maxLength={64}
+            onChange={(e) => onChange({ ...rule, rule_id: e.target.value })} />
+        </label>
+        <p>Versión guardada · {rule.version}</p>
+        {proximity && <>
+          <label>Condición de movimiento
+            <select className="input" value={String(p.motion_condition ?? "any")} onChange={(e) => parameter("motion_condition", e.target.value)}>
+              <option value="any">Independiente del movimiento</option>
+              <option value="moving" disabled={!motionAvailable}>Solo con movimiento confirmado</option>
+            </select>
+          </label>
+          <label><input type="checkbox" checked={p.exclude_possible_occupant === true}
+            disabled={!motionAvailable && p.exclude_possible_occupant !== true}
+            onChange={(e) => parameter("exclude_possible_occupant", e.target.checked)} />
+            Excluir posibles ocupantes de su propio vehículo (experimental)
+          </label>
+        </>}
+      </details>
+    </div>
+  );
 }
 
 const tasks = [
@@ -126,6 +246,7 @@ export function SpatialEditor({
   const [loading, setLoading] = useState(false);
   const [task, setTask] = useState(0);
   const [message, setMessage] = useState("");
+  const [newRule, setNewRule] = useState<Rule>();
   const [selected, setSelected] = useState(0);
   const [vertex, setVertex] = useState<number | null>(null);
   const [undo, setUndo] = useState<Point[][]>([]);
@@ -986,374 +1107,38 @@ export function SpatialEditor({
                       onRelations={(relations) => update({ ...doc, relations })}
                     />
                   </details>
-                  {doc.rules.map((rule, i) => (
-                    <details key={i} className={styles.advanced}>
+                  {doc.rules.map((rule, index) => (
+                    <details key={index} className={styles.advanced}>
                       <summary>
-                        {kinds[rule.parameters.kind as keyof typeof kinds] ??
-                          rule.rule_id}{" "}
-                        · {rule.enabled ? "Activa" : "Desactivada"}
+                        {rule.name || kinds[rule.parameters.kind as RuleKind] || rule.rule_id}
+                        {" · "}{rule.enabled ? "Activa" : "Desactivada"}
                       </summary>
-                      <div className={styles.coordinates}>
-                        <p>
-                          {describeRule(
-                            rule,
-                            doc.zones.find(
-                              (z) => z.zone_id === rule.parameters.zone_id,
-                            ),
-                          )}
-                        </p>
-                        <details>
-                          <summary>Identificación avanzada</summary>
-                          <label>
-                            ID de regla
-                            <input
-                              className="input"
-                              value={rule.rule_id}
-                              onChange={(e) =>
-                                update({
-                                  ...doc,
-                                  rules: doc.rules.map((r, j) =>
-                                    j === i
-                                      ? { ...r, rule_id: e.target.value }
-                                      : r,
-                                  ),
-                                })
-                              }
-                            />
-                          </label>
-                          <p>Versión guardada: {rule.version}</p>
-                        </details>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={rule.enabled}
-                            onChange={(e) =>
-                              update({
-                                ...doc,
-                                rules: doc.rules.map((r, j) =>
-                                  j === i
-                                    ? { ...r, enabled: e.target.checked }
-                                    : r,
-                                ),
-                              })
-                            }
-                          />{" "}
-                          Habilitada
-                        </label>
-                        <label>
-                          Condición
-                          <select
-                            className="input"
-                            value={String(rule.parameters.kind)}
-                            onChange={(e) => {
-                              const kind = e.target.value,
-                                pair = [
-                                  "person_forklift_proximity",
-                                  "zone_coexistence",
-                                ].includes(kind);
-                              const parameters: Rule["parameters"] = pair
-                                ? {
-                                    kind,
-                                    zone_id: zone?.zone_id ?? "",
-                                    person_class: "person",
-                                    forklift_class: "forklift",
-                                    max_distance:
-                                      kind === "zone_coexistence"
-                                        ? Math.SQRT2
-                                        : 0.1,
-                                    minimum_duration_seconds: 1,
-                                  }
-                                : {
-                                    kind,
-                                    zone_id: zone?.zone_id ?? "",
-                                    class_name: "person",
-                                    min_duration_s:
-                                      kind === "zone_entry" ? 0 : 2,
-                                  };
-                              update({
-                                ...doc,
-                                rules: doc.rules.map((r, j) =>
-                                  j === i ? { ...r, parameters } : r,
-                                ),
-                              });
-                            }}
-                          >
-                            {Object.entries(kinds).map(([id, name]) => (
-                              <option key={id} value={id}>
-                                {name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label>
-                          Zona
-                          <select
-                            className="input"
-                            value={String(rule.parameters.zone_id)}
-                            onChange={(e) =>
-                              update({
-                                ...doc,
-                                rules: doc.rules.map((r, j) =>
-                                  j === i
-                                    ? {
-                                        ...r,
-                                        parameters: {
-                                          ...r.parameters,
-                                          zone_id: e.target.value,
-                                        },
-                                      }
-                                    : r,
-                                ),
-                              })
-                            }
-                          >
-                            {doc.zones.map((z) => (
-                              <option key={z.zone_id} value={z.zone_id}>
-                                {z.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        {rule.parameters.class_name && (
-                          <label>
-                            Objeto
-                            <select
-                              className="input"
-                              value={String(rule.parameters.class_name)}
-                              onChange={(e) =>
-                                update({
-                                  ...doc,
-                                  rules: doc.rules.map((r, j) =>
-                                    j === i
-                                      ? {
-                                          ...r,
-                                          parameters: {
-                                            ...r.parameters,
-                                            class_name: e.target.value,
-                                          },
-                                        }
-                                      : r,
-                                  ),
-                                })
-                              }
-                            >
-                              <option value="person">Persona</option>
-                              <option value="forklift">Montacargas</option>
-                            </select>
-                          </label>
-                        )}
-                        {rule.parameters.kind ===
-                          "person_forklift_proximity" && (
-                          <>
-                            <details>
-                              <summary>Movimiento y posibles ocupantes</summary>
-                              <label>
-                                Condición de movimiento
-                                <select
-                                  className="input"
-                                  value={String(
-                                    rule.parameters.motion_condition ?? "any",
-                                  )}
-                                  onChange={(e) =>
-                                    update({
-                                      ...doc,
-                                      rules: doc.rules.map((r, j) =>
-                                        j === i
-                                          ? {
-                                              ...r,
-                                              parameters: {
-                                                ...r.parameters,
-                                                motion_condition:
-                                                  e.target.value,
-                                              },
-                                            }
-                                          : r,
-                                      ),
-                                    })
-                                  }
-                                >
-                                  <option value="any">
-                                    Independiente del movimiento
-                                  </option>
-                                  <option
-                                    value="moving"
-                                    disabled={
-                                      !doc.motion?.camera_fixed_confirmed
-                                    }
-                                  >
-                                    Solo con movimiento confirmado
-                                  </option>
-                                </select>
-                              </label>
-                              <label>
-                                <input
-                                  type="checkbox"
-                                  checked={
-                                    rule.parameters
-                                      .exclude_possible_occupant === true
-                                  }
-                                  disabled={
-                                    !doc.motion?.camera_fixed_confirmed &&
-                                    rule.parameters
-                                      .exclude_possible_occupant !== true
-                                  }
-                                  onChange={(e) =>
-                                    update({
-                                      ...doc,
-                                      rules: doc.rules.map((r, j) =>
-                                        j === i
-                                          ? {
-                                              ...r,
-                                              parameters: {
-                                                ...r.parameters,
-                                                exclude_possible_occupant:
-                                                  e.target.checked,
-                                              },
-                                            }
-                                          : r,
-                                      ),
-                                    })
-                                  }
-                                />{" "}
-                                Excluir posibles ocupantes de su propio vehículo
-                                (experimental)
-                              </label>
-                            </details>
-                            <label>
-                              Unidad
-                              <select
-                                className="input"
-                                value={String(
-                                  rule.parameters.distance_unit ?? "normalized",
-                                )}
-                                onChange={(e) =>
-                                  update({
-                                    ...doc,
-                                    rules: doc.rules.map((r, j) =>
-                                      j === i
-                                        ? {
-                                            ...r,
-                                            parameters: {
-                                              ...r.parameters,
-                                              distance_unit: e.target.value,
-                                            },
-                                          }
-                                        : r,
-                                    ),
-                                  })
-                                }
-                              >
-                                <option value="normalized">
-                                  Normalizada en imagen
-                                </option>
-                                <option value="m">
-                                  Metros aproximados (requiere calibración)
-                                </option>
-                              </select>
-                            </label>
-                            <label>
-                              Distancia máxima configurada
-                              <input
-                                className="input"
-                                type="number"
-                                min="0"
-                                step=".01"
-                                value={Number(rule.parameters.max_distance)}
-                                onChange={(e) =>
-                                  update({
-                                    ...doc,
-                                    rules: doc.rules.map((r, j) =>
-                                      j === i
-                                        ? {
-                                            ...r,
-                                            parameters: {
-                                              ...r.parameters,
-                                              max_distance: Number(
-                                                e.target.value,
-                                              ),
-                                            },
-                                          }
-                                        : r,
-                                    ),
-                                  })
-                                }
-                              />
-                            </label>
-                          </>
-                        )}
-                        {rule.parameters.kind !== "zone_entry" && (
-                          <label>
-                            Duración mínima (s)
-                            <input
-                              className="input"
-                              type="number"
-                              min="0"
-                              step=".1"
-                              value={Number(
-                                rule.parameters.minimum_duration_seconds ??
-                                  rule.parameters.min_duration_s,
-                              )}
-                              onChange={(e) => {
-                                const field = rule.parameters.class_name
-                                  ? "min_duration_s"
-                                  : "minimum_duration_seconds";
-                                update({
-                                  ...doc,
-                                  rules: doc.rules.map((r, j) =>
-                                    j === i
-                                      ? {
-                                          ...r,
-                                          parameters: {
-                                            ...r.parameters,
-                                            [field]: Number(e.target.value),
-                                          },
-                                        }
-                                      : r,
-                                  ),
-                                });
-                              }}
-                            />
-                          </label>
-                        )}
-                        <Button
-                          variant="ghost"
-                          onClick={() =>
-                            update({
-                              ...doc,
-                              rules: doc.rules.filter((_, j) => j !== i),
-                            })
-                          }
-                        >
-                          Eliminar regla
-                        </Button>
-                      </div>
+                      <RuleFields rule={rule} zones={doc.zones}
+                        motionAvailable={Boolean(doc.motion?.camera_fixed_confirmed)}
+                        metricAvailable={Boolean(doc.calibration?.status === "valid" && doc.calibration.homography)}
+                        onChange={(next) => update({ ...doc, rules: doc.rules.map((item, i) => i === index ? next : item) })} />
+                      <Button variant="ghost" onClick={() => update({ ...doc, rules: doc.rules.filter((_, i) => i !== index) })}>
+                        Eliminar regla
+                      </Button>
                     </details>
                   ))}
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      update({
-                        ...doc,
-                        rules: [
-                          ...doc.rules,
-                          {
-                            rule_id: `regla_${Date.now()}`,
-                            version: 1,
-                            enabled: true,
-                            parameters: {
-                              kind: "zone_dwell",
-                              class_name: "person",
-                              zone_id: zone?.zone_id ?? "",
-                              min_duration_s: 2,
-                            },
-                          },
-                        ],
-                      })
-                    }
-                  >
-                    Crear regla
-                  </Button>
-                  <Button onClick={() => chooseTask(4, true)}>
+                  {newRule ? <section className={styles.taskBody} aria-label="Nueva regla">
+                    <RuleFields rule={newRule} zones={doc.zones}
+                      motionAvailable={Boolean(doc.motion?.camera_fixed_confirmed)}
+                      metricAvailable={Boolean(doc.calibration?.status === "valid" && doc.calibration.homography)}
+                      onChange={setNewRule} />
+                    <div className={styles.actions}>
+                      <Button disabled={!ruleReady(newRule, doc.zones)} onClick={() => {
+                        update({ ...doc, rules: [...doc.rules, { ...newRule, name: newRule.name?.trim() }] });
+                        setNewRule(undefined);
+                      }}>Guardar regla</Button>
+                      <Button variant="outline" onClick={() => setNewRule(undefined)}>Cancelar</Button>
+                    </div>
+                  </section> : <Button variant="outline" onClick={() => setNewRule({
+                    rule_id: `regla_${Date.now()}`, version: 1, enabled: true,
+                    parameters: ruleParameters("zone_dwell", zone?.zone_id ?? ""),
+                  })}>Crear regla</Button>}
+                  <Button disabled={Boolean(newRule)} onClick={() => chooseTask(4, true)}>
                     Revisar configuración
                   </Button>
                 </div>

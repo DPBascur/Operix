@@ -90,6 +90,7 @@ class SpatialConfigurationView(AnalysisView):
                         )
                         changed = (
                             any(old[k] != rule[k] for k in ("parameters", "enabled"))
+                            or old.get("name") != rule.get("name")
                             or saved.document["zones"] != document["zones"]
                             or saved.document.get("calibration") != document.get("calibration")
                             or (uses_motion and saved.document.get("motion") != document.get("motion"))

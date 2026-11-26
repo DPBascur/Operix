@@ -843,13 +843,15 @@ export function AnalysisWorkspace({
           )}
         </div>
         <div className="analysis-context-actions">
-          <nav aria-label="Colección de Análisis" className="flex flex-wrap gap-2">
-            <Link className="button button-outline" aria-current={suite === "real" ? "page" : undefined}
+          <nav aria-label="Colección de Análisis" className={styles.suiteSwitch}>
+            <Link className="button button-ghost" aria-current={suite === "real" ? "page" : undefined}
+              aria-disabled={!canChangeSource || busy}
               href={`/analysis?profile=${profile}&suite=real`}
               onClick={(event) => { if (!canChangeSource || busy || !confirmDraftLoss()) event.preventDefault(); }}>
               Grabaciones reales
             </Link>
-            <Link className="button button-outline" aria-current={suite === "simulation" ? "page" : undefined}
+            <Link className="button button-ghost" aria-current={suite === "simulation" ? "page" : undefined}
+              aria-disabled={!canChangeSource || busy}
               href={`/analysis?profile=${profile}&suite=simulation`}
               onClick={(event) => { if (!canChangeSource || busy || !confirmDraftLoss()) event.preventDefault(); }}>
               Simulaciones de prueba

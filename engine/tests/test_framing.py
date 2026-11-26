@@ -71,6 +71,19 @@ class FramingTests(unittest.TestCase):
         recalibrated = FramingGuard()
         self.assertEqual(recalibrated.update(self.transformed(24), 0, 0), "VALID")
 
+    def test_live_manual_reference_is_not_replaced_on_new_epoch(self):
+        guard = FramingGuard(self.reference)
+        self.assertTrue(guard.reference_usable())
+        self.assertEqual(guard.update(self.reference, 0, 0), "UNAVAILABLE")
+        self.assertEqual(guard.update(self.reference, 1, .25), "VALID")
+        guard.suspend("reconnection")
+        shifted = self.transformed(24)
+        self.assertEqual(guard.update(shifted, 0, 1), "SUSPECT")
+        self.assertEqual(guard.update(shifted, 1, 1.25), "SUSPECT")
+        self.assertEqual(guard.update(shifted, 2, 1.50), "INVALID")
+        guard.suspend("reconnection")
+        self.assertEqual(guard.update(self.reference, 0, 2), "INVALID")
+
     def test_detected_foreground_crosses_the_scene_with_varying_light(self):
         guard = FramingGuard()
         guard.update(self.reference, 0, 0)

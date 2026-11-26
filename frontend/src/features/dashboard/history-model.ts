@@ -1,8 +1,19 @@
+export function eventSpatialName(source: unknown, entity: "zone" | "rule", id: string) {
+  const snapshot = (source as { spatial_configuration?: Record<string, unknown> } | null)?.spatial_configuration;
+  const entities = snapshot?.[`${entity}s`];
+  if (Array.isArray(entities)) {
+    const name: unknown = entities.find((item) => item?.[`${entity}_id`] === id)?.name;
+    if (typeof name === "string" && name.trim()) return name;
+  }
+  return id;
+}
+
 export interface HistoryEvent {
   id: string;
   occurred_at: string;
   event_type: string;
   zone_id: string;
+  rule_id?: string;
   analysis_run_id?: string;
   view_id?: unknown;
   observations?: unknown;
@@ -244,7 +255,12 @@ export function summarizeHistory(events: HistoryEvent[], month: string) {
     string,
     { sha: string; name: string; count: number }
   >();
+  const zoneNames = new Map<string, string>();
+  const ruleNames = new Map<string, string>();
   selected.forEach((e) => {
+    const zone = eventSpatialName(e.source, "zone", e.zone_id);
+    if (zone !== e.zone_id && !zoneNames.has(e.zone_id)) zoneNames.set(e.zone_id, zone);
+    if (e.rule_id && !ruleNames.has(e.rule_id)) ruleNames.set(e.rule_id, eventSpatialName(e.source, "rule", e.rule_id));
     const d = new Date(e.occurred_at);
     days[d.getUTCDate() - 1].count++;
     const clock = santiagoTime.formatToParts(d);
@@ -284,7 +300,10 @@ export function summarizeHistory(events: HistoryEvent[], month: string) {
     change: previousCount
       ? ((selected.length - previousCount) / previousCount) * 100
       : null,
-    zones: countBy((e) => e.zone_id),
+    zones: countBy((e) => e.zone_id).map((row) => ({ ...row, name: zoneNames.get(row.label) ?? row.label })),
+    cameras: countBy((e) => typeof e.source?.camera_id === "string" ? e.source.camera_id : "").filter(({ label }) => label),
+    rules: countBy((e) => e.rule_id ?? "").filter(({ label }) => label)
+      .map((row) => ({ ...row, name: ruleNames.get(row.label) ?? row.label })),
     types: countBy((e) => e.event_type),
     days,
     hours,

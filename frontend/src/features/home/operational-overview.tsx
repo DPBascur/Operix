@@ -17,6 +17,7 @@ import { environment } from "@/config/environment";
 import { canOpen, useSession } from "@/features/auth/session-provider";
 import {
   formatHistoryTime,
+  eventSpatialName,
   historyError,
   historyHref,
   monthUtcBounds,
@@ -28,7 +29,7 @@ import {
 } from "@/features/dashboard/history-model";
 import { evidenceHref } from "@/features/events/event-detail-model";
 import { EventThumbnail } from "@/features/events/event-preview";
-import { useCameraData } from "@/features/sources/camera-overview";
+import { statusLabel, useCameraData } from "@/features/sources/camera-overview";
 import {
   analysisService,
   type AnalysisProfileDefinition,
@@ -120,12 +121,17 @@ function SourceList({ revision }: { revision: number }) {
           Abrir Fuentes <ArrowRight size={15} aria-hidden="true" />
         </Link>
       </header>
-      {cameras?.enabled && !cameraError && (
+      {cameraError && <p className={styles.panelNote} role="status">No se pudo actualizar el estado de las cámaras.</p>}
+      {cameras && !cameraError && <>
         <p className={styles.panelNote}>
-          {cameras.cameras.filter(({ status }) => status === "analyzing").length}
-          {" de "}{cameras.cameras.length} cámaras con análisis activo
+          {cameras.cameras.filter(({ status }) => ["analyzing", "transmitting", "overloaded"].includes(status)).length}
+          {" de "}{cameras.cameras.length} cámaras activas
+          {" · "}{cameras.file_analyses ?? 0} análisis de archivo en curso
         </p>
-      )}
+        {cameras.cameras.length > 0 && <ul className={styles.panelNote} aria-label="Estado de las cámaras">
+          {cameras.cameras.map((camera) => <li key={camera.id}>{camera.name} · {statusLabel(camera.status)}</li>)}
+        </ul>}
+      </>}
       {catalog?.revision !== revision ? (
         <p className={styles.panelNote} role="status">
           Consultando catálogo…
@@ -240,7 +246,7 @@ export function OperationalOverview() {
         );
       } finally {
         if (!controller.signal.aborted && month === currentMonth)
-          timer = setTimeout(() => void load(true), 20000);
+          timer = setTimeout(() => void load(true), 8000);
       }
     }
     void load();
@@ -424,7 +430,9 @@ export function OperationalOverview() {
                     )}
                     <div className={styles.eventInfo}>
                       <strong>{title}</strong>
-                      <span>{event.zone_id || "Zona sin identificar"}</span>
+                      <span>{eventSpatialName(event.source, "zone", event.zone_id) || "Zona sin identificar"}</span>
+                      {event.rule_id && eventSpatialName(event.source, "rule", event.rule_id) !== event.rule_id &&
+                        <span>{eventSpatialName(event.source, "rule", event.rule_id)}</span>}
                       <span>
                         {sourceNames[sourceKind(event.source?.kind)]}
                         {filename ? ` · ${filename}` : ""}

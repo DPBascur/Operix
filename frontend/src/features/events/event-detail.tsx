@@ -1,7 +1,7 @@
 "use client";
 import { PageTitle } from "@/components/layout/page-title";
 
-import { sourceKind, sourceNames } from "@/features/dashboard/history-model";
+import { eventSpatialName, sourceKind, sourceNames } from "@/features/dashboard/history-model";
 import { equipmentCategoryLabels } from "@/services/analysis.service";
 import Link from "next/link";
 import {
@@ -269,7 +269,7 @@ function Evidence({ event, evidence, checking, refreshFailed }: EvidenceProps) {
                 <img
                   key={attempt}
                   src={url}
-                  alt={`Fotograma anotado de ${eventTypeName(event.event_type).toLowerCase()} en ${event.zone_id}`}
+                  alt={`Fotograma anotado de ${eventTypeName(event.event_type).toLowerCase()} en ${eventSpatialName(event.source, "zone", event.zone_id)}`}
                   onLoad={() => setState("ready")}
                   onError={() => setState("error")}
                 />
@@ -413,7 +413,7 @@ function EventContent(props: EvidenceProps) {
       >
         <PageTitle>{eventTypeName(event.event_type)}</PageTitle>
         <p className={styles.location}>
-          {event.zone_id} <span aria-hidden="true">·</span>{" "}
+          {eventSpatialName(event.source, "zone", event.zone_id)} <span aria-hidden="true">·</span>{" "}
           {text(source.filename, "Fuente no informada")}
         </p>
         <p className={styles.semantic}>
@@ -460,9 +460,9 @@ function EventContent(props: EvidenceProps) {
       >
         <h2 id="context-title">Contexto del evento</h2>
         <dl className={styles.context}>
-          <Field label="Zona">{event.zone_id}</Field>
+          <Field label="Zona">{eventSpatialName(event.source, "zone", event.zone_id)}</Field>
           <Field label="Regla y versión">
-            {event.rule_id}{" "}
+            {eventSpatialName(event.source, "rule", event.rule_id)}{" "}
             <span className={styles.version}>v{event.rule_version}</span>
           </Field>
           <Field label="Procedencia">

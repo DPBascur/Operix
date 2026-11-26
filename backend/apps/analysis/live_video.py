@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from django.http import Http404, HttpResponse
 from rest_framework.views import APIView
 
-from config.access import CanAnalyze
+from config.access import HasOperixRole
 
 from . import camera_registry
 
@@ -47,7 +47,7 @@ def relay_reply(body=b"", *, status=200, content_type="text/plain"):
 
 
 class CameraLiveVideoView(APIView):
-    permission_classes = [CanAnalyze]
+    permission_classes = [HasOperixRole]
 
     def get(self, request, camera_id, asset):
         match = ASSET.fullmatch(asset)

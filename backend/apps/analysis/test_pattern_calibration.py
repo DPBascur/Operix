@@ -64,6 +64,37 @@ class PatternCalibrationTests(APITestCase):
         return {"status": "requires_review", "marker_corners": {},
                 "preview_jpeg": base64.b64encode(b"\xff\xd8\xfftest").decode()}
 
+    def test_manual_capture_requires_same_emission_and_persists_measured_rectangle(self):
+        import cv2
+        import numpy as np
+
+        media = self.enterContext(TemporaryDirectory())
+        self.enterContext(override_settings(MEDIA_ROOT=media))
+        frame = np.random.default_rng(42).integers(0, 256, (540, 960, 3), dtype=np.uint8)
+        _, image = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 40])
+        report = {**self.discovery_report(), "width": 960, "height": 540,
+                  "preview_jpeg": base64.b64encode(image.tobytes()).decode(),
+                  "capture_time": {"captured_at": now().isoformat(), "ordinal": 4, "pts_s": .25}}
+        with (patch("apps.analysis.calibration_views._detect", return_value=report),
+              patch("apps.analysis.calibration_views._live_source", return_value={})):
+            result = self.admin.post(self.camera + "calibration/proposal/", {"revision": 0}, format="json")
+        self.assertEqual(result.status_code, 200, result.data)
+        confirm = self.camera + "calibration/confirm/"
+        body = {"manual_id": result.data["manual_id"], "revision": 0, "width_m": 3, "depth_m": 2,
+                "zones_reviewed": True, "image_points": [[.2, .2], [.8, .2], [.8, .8], [.2, .8]]}
+        wrong = self.admin.post(confirm.replace("01/", "02/"), body, format="json")
+        self.assertEqual(wrong.status_code, 409)
+        crossed = self.admin.post(confirm, {**body, "image_points": [body["image_points"][i] for i in (0, 2, 1, 3)]},
+                                  format="json")
+        self.assertEqual(crossed.status_code, 400)
+        saved = self.admin.post(confirm, body, format="json")
+        self.assertEqual(saved.status_code, 200, saved.data)
+        calibration = saved.data["configuration"]["calibration"]
+        self.assertEqual(calibration["ground_points_m"][2], [3, 2])
+        digest = calibration["manual_evidence"]["preview_sha256"]
+        self.assertEqual(hashlib.sha256(Path(media, "calibration-references", f"{digest}.jpg").read_bytes()).hexdigest(), digest)
+        self.assertEqual(self.admin.post(confirm, body, format="json").status_code, 409)
+
     def test_session_discovery_uses_the_owned_video_without_a_layout(self):
         source = SimpleNamespace(
             id=uuid4(), owner_id=self.user.pk, _guard=RLock(), _closed=False, state="ready",

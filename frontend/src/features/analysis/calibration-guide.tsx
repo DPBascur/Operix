@@ -134,6 +134,8 @@ export function CalibrationGuide({
   const [dimensions, setDimensions] = useState({ width: "", depth: "" });
   const [firstFrame, setFirstFrame] = useState(false);
   const [captureRevision, setCaptureRevision] = useState(0);
+  const [moving, setMoving] = useState<number>();
+  const [history, setHistory] = useState<Calibration[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const count = calibration?.image_points.length ?? 0;
   const referenceLimit = method === "rectangle" ? 4 : 16;
@@ -148,6 +150,8 @@ export function CalibrationGuide({
     setMethod(nextMethod);
     setDimensions({ width: "", depth: "" });
     setFirstFrame(false);
+    setMoving(undefined);
+    setHistory([]);
     setCaptureRevision((current) => current + 1);
     onChange({
       image_points: [],
@@ -172,6 +176,13 @@ export function CalibrationGuide({
       homography: undefined,
       max_reference_error_m: undefined,
     });
+  }
+
+  function editReferences(image: Point[], ground: Point[]) {
+    if (!calibration) return;
+    setHistory((previous) => [...previous, calibration]);
+    setMoving(undefined);
+    changeGeometry(image, ground);
   }
 
   function changeDimension(field: "width" | "depth", value: string) {
@@ -283,18 +294,24 @@ export function CalibrationGuide({
                 role="img"
                 aria-label="Editor de puntos"
                 onPointerDown={(event) => {
-                  if (locked || !firstFrame || count >= referenceLimit) return;
+                  if (locked || !firstFrame || (moving === undefined && count >= referenceLimit)) return;
                   const point = pointInFrame(event);
-                  if (point)
-                    changeGeometry(
+                  if (!point) return;
+                  if (moving !== undefined) {
+                    editReferences(calibration.image_points.map((value, i) => i === moving ? point : value),
+                      calibration.ground_points_m);
+                  } else {
+                    editReferences(
                       [...calibration.image_points, point],
                       [
                         ...calibration.ground_points_m.slice(0, count),
                         [NaN, NaN],
                       ],
                     );
+                  }
                 }}
               >
+                <rect width="100" height="100" fill="transparent" pointerEvents="all" />
                 <polygon
                   className={styles.floorArea}
                   points={hull(calibration.image_points)
@@ -316,21 +333,37 @@ export function CalibrationGuide({
             <p role="status">
               {count} de {referenceLimit} referencias marcadas
             </p>
-            {count > 0 && (
+            {(count > 0 || history.length > 0) && (
               <div className={styles.actions}>
+                {count > 0 && <>
+                  <label>Punto para editar
+                    <select className="input" value={moving ?? ""} disabled={locked}
+                      onChange={(event) => setMoving(event.target.value === "" ? undefined : Number(event.target.value))}>
+                      <option value="">Selecciona un punto</option>
+                      {calibration.image_points.map((_, index) => <option key={index} value={index}>Punto {index + 1}</option>)}
+                    </select>
+                  </label>
+                  <Button variant="outline" disabled={locked || moving === undefined} onClick={() => {
+                    editReferences(calibration.image_points.filter((_, i) => i !== moving),
+                      calibration.ground_points_m.filter((_, i) => i !== moving));
+                  }}>Eliminar punto</Button>
+                  <Button variant="outline" disabled={locked} onClick={() => editReferences([], [])}>Reiniciar puntos</Button>
+                </>}
                 <Button
                   variant="secondary"
-                  onClick={() =>
-                    changeGeometry(
-                      calibration.image_points.slice(0, -1),
-                      calibration.ground_points_m.slice(0, count - 1),
-                    )
-                  }
+                  disabled={locked || !history.length}
+                  onClick={() => {
+                    const previous = history.at(-1);
+                    if (previous) onChange(previous);
+                    setHistory(history.slice(0, -1));
+                    setMoving(undefined);
+                  }}
                 >
-                  Deshacer última referencia
+                  Deshacer
                 </Button>
               </div>
             )}
+            {moving !== undefined && <p role="status">Pulsa en la imagen para mover el punto {moving + 1}.</p>}
             {method === "rectangle" &&
               count === 4 &&
               (!validPolygon(calibration.image_points) ||

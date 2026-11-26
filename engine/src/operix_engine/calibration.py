@@ -125,6 +125,18 @@ def calibration_snapshot(data):
     if "pattern_evidence" in data:
         result["pattern_evidence"] = _confirmed_pattern(result, data["pattern_evidence"])
         result["validity_policy"] = "GROUND_PATTERN_CONTROL_HUMAN_CONFIRMED"
+    if "manual_evidence" in data:
+        evidence = data["manual_evidence"]
+        if ("pattern_evidence" in data or not isinstance(evidence, dict)
+                or set(evidence) != {"capture_signature", "preview_sha256", "capture"}
+                or any(not isinstance(evidence[key], str) or not re.fullmatch(r"[a-f0-9]{64}", evidence[key])
+                       for key in ("capture_signature", "preview_sha256"))
+                or not isinstance(evidence["capture"], dict)
+                or set(evidence["capture"]) != {"camera_id", "run_id", "epoch", "emission_id",
+                    "source_sha256", "captured_at", "ordinal", "pts_s", "width", "height"}):
+            raise ValueError("Trazabilidad de calibración manual inválida")
+        result["manual_evidence"] = evidence
+        result["validity_policy"] = "STATIC_CAPTURE_HUMAN_CONFIRMED"
     result["sha256"] = hashlib.sha256(json.dumps(result, sort_keys=True, allow_nan=False).encode()).hexdigest()
     return result
 

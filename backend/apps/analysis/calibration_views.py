@@ -8,11 +8,14 @@ import hashlib
 import json
 import math
 import os
+from pathlib import Path
 import subprocess
+from tempfile import NamedTemporaryFile
 from threading import BoundedSemaphore
 
 from django.conf import settings
 from django.core import signing
+from django.core.cache import cache
 from django.db import transaction
 from django.http import Http404
 from django.utils.timezone import now
@@ -33,6 +36,7 @@ from .views import AnalysisView
 _capture_slot = BoundedSemaphore(1)
 _SIGNING_SALT = "operix.ground-calibration.proposal.v1"
 _DISCOVERY_SALT = "operix.ground-calibration.discovery.v1"
+_MANUAL_SALT = "operix.ground-calibration.manual.v1"
 _PROPOSAL_AGE_S = 600
 
 
@@ -147,6 +151,13 @@ def _reply(request, binding, revision, layout, provenance, result):
     if layout is None and preview:
         report["discovery_id"] = signing.dumps({"owner": request.user.pk, "binding": binding,
                                                 "revision": revision}, salt=_DISCOVERY_SALT)
+        if capture := report.get("capture"):
+            digest = hashlib.sha256(preview).hexdigest()
+            cache.set(f"calibration-frame:{digest}", preview, _PROPOSAL_AGE_S)
+            report["manual_id"] = signing.dumps({
+                "owner": request.user.pk, "binding": binding, "revision": revision,
+                "evidence": {"capture": capture, "capture_signature": binding[-1], "preview_sha256": digest},
+            }, salt=_MANUAL_SALT, compress=True)
     if report["status"] != "candidate" or not preview or not result.get("reference_marker_corners"):
         status = "requires_review" if report["status"] == "candidate" else report["status"]
         return Response({**report, "proposal_id": None, "status": status}, headers={"Cache-Control": "no-store"})
@@ -199,6 +210,62 @@ def _live_source(camera):
         "OPERIX_RTSP_URL": url, "OPERIX_RTSP_ALLOWED_IP": ip,
         "OPENCV_FFMPEG_CAPTURE_OPTIONS": "rtsp_transport;tcp|probesize;65536|analyzeduration;250000",
     }
+
+
+def _manual_confirmation(request, binding, revision, version, source):
+    from operix_engine.framing import FramingGuard
+    import cv2
+    import numpy as np
+
+    body = request.data
+    if (set(body) != {"manual_id", "revision", "image_points", "width_m", "depth_m", "zones_reviewed"}
+            or not isinstance(body["manual_id"], str) or len(body["manual_id"]) > 4096
+            or body["zones_reviewed"] is not True):
+        raise ValidationError("Declara el rectángulo medido y revisa las zonas.")
+    try:
+        ticket = signing.loads(body["manual_id"], salt=_MANUAL_SALT, max_age=_PROPOSAL_AGE_S)
+    except signing.BadSignature:
+        raise CameraConflict("La imagen de referencia caducó. Vuelve a capturar.") from None
+    if (ticket["owner"] != request.user.pk or ticket["binding"] != binding
+            or ticket["revision"] != revision or type(body["revision"]) is not int or body["revision"] != revision):
+        raise CameraConflict("Cambió la emisión, la época o la revisión. Vuelve a capturar.")
+    points, width, depth = body["image_points"], body["width_m"], body["depth_m"]
+    if (not isinstance(points, list) or len(points) != 4
+            or any(not isinstance(point, list) or len(point) != 2
+                   or any(type(axis) not in (int, float) or not 0 <= axis <= 1 for axis in point)
+                   for point in points)
+            or any(type(value) not in (int, float) or not .001 <= value <= 10000 for value in (width, depth))):
+        raise ValidationError("Marca cuatro esquinas e indica dos dimensiones físicas válidas.")
+    if not cv2.isContourConvex(np.asarray(points, dtype=np.float32)):
+        raise ValidationError("Marca las cuatro esquinas en orden y sin cruzar los lados.")
+    evidence = ticket["evidence"]
+    digest = evidence["preview_sha256"]
+    preview = cache.get(f"calibration-frame:{digest}")
+    if not preview or hashlib.sha256(preview).hexdigest() != digest:
+        raise CameraConflict("La imagen de referencia caducó. Vuelve a capturar.")
+    frame = cv2.imdecode(np.frombuffer(preview, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if frame is None or not FramingGuard(frame).reference_usable():
+        raise ValidationError("El fotograma no tiene suficientes referencias estáticas distribuidas para vigilar el encuadre. Captura otro o usa ArUco.")
+    calibration = {
+        "image_points": points, "ground_points_m": [[0, 0], [width, 0], [width, depth], [0, depth]],
+        "source_sha256": source, "version": version, "status": "valid", "units": "m",
+        "calibrated_at": now().isoformat(), "zones_reviewed": True, "manual_evidence": evidence,
+    }
+    return calibration, preview
+
+
+def _persist_reference(digest, preview):
+    directory = Path(settings.MEDIA_ROOT) / "calibration-references"
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = directory / f"{digest}.jpg"
+    if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
+        return
+    with NamedTemporaryFile(dir=directory, delete=False) as temporary:
+        temporary.write(preview)
+    try:
+        Path(temporary.name).replace(path)
+    finally:
+        Path(temporary.name).unlink(missing_ok=True)
 
 
 def _managed_reference(camera):
@@ -279,11 +346,17 @@ class CameraCalibrationView(CameraView):
                 document, revision = document_for(camera)
                 previous = CameraRevision.objects.filter(camera_id=camera.id).values_list("document", flat=True)
                 version = max(((doc.get("calibration") or {}).get("version", 0) for doc in previous), default=0) + 1
-                calibration = _confirm(request, binding, revision, version, camera.spatial_key)
+                manual = not self.recording and isinstance(request.data, dict) and "manual_id" in request.data
+                if manual:
+                    calibration, preview = _manual_confirmation(request, binding, revision, version, camera.spatial_key)
+                else:
+                    calibration = _confirm(request, binding, revision, version, camera.spatial_key)
 
                 def confirm_capture():
                     if current_binding()[1] != binding:
                         raise CameraConflict("Cambió la emisión o la época mientras se validaba. Vuelve a capturar.")
+                    if manual:
+                        _persist_reference(calibration["manual_evidence"]["preview_sha256"], preview)
 
                 return CameraDetailView().save(request, camera, {
                     "document": {**document, "calibration": calibration}, "revision": revision,

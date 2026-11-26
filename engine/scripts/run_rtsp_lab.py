@@ -27,6 +27,7 @@ import torch
 
 from operix_engine.byte_tracker import ByteTrackConfig, ByteTracker
 from operix_engine.dual_perception import ClassPerceptionChannel, DualPerception, PerceptionFrame
+from operix_engine.framing import FramingGuard
 from operix_engine.event_publishing import (
     EventContext, HttpEventSink, event_candidate_payload, publish_document_with_retries,
     report_evidence_with_retries, upload_evidence_with_retries,
@@ -119,10 +120,15 @@ def load_context(output, config_path):
         raise ValueError("La configuración no coincide con el contexto")
     if config.calibration:
         camera_id = source.get("camera_id")
-        if (camera_id != config.view_id or not config.calibration.get("pattern_evidence")
+        manual = config.calibration.get("manual_evidence")
+        if (camera_id != config.view_id or not (
+                config.calibration.get("pattern_evidence") or manual)
                 or config.calibration["source_sha256"]
                 != hashlib.sha256(f"operix:camera:{camera_id}".encode()).hexdigest()):
-            raise ValueError("La calibración RTSP requiere un patrón confirmado de esta cámara")
+            raise ValueError("La calibración RTSP requiere una referencia confirmada de esta cámara")
+        if manual and (manual["capture"]["camera_id"] != camera_id
+                       or manual["capture"]["source_sha256"] != source["video_sha256"]):
+            raise ValueError("La referencia manual RTSP pertenece a otra grabación")
     elif config.motion and config.motion.unit == "m":
         raise ValueError("RTSP lab requiere configuración de imagen sin calibración ligada a un archivo")
     context = EventContext(UUID(document["analysis_run_id"]), config.view_id,
@@ -298,9 +304,20 @@ class LabPipeline:
         invalidated = False
         if calibration is not None:
             invalidated = calibration["status"] == "invalid"
-            self.framing = PatternFramingGuard(
-                calibration["pattern_evidence"], dimensions=self.dimensions, operator_invalidated=invalidated,
-            )
+            if manual := calibration.get("manual_evidence"):
+                directory = Path(__file__).resolve().parents[2] / "backend" / os.environ.get("OPERIX_MEDIA_ROOT", "media")
+                digest = manual["preview_sha256"]
+                raw = (directory / "calibration-references" / f"{digest}.jpg").read_bytes()
+                if hashlib.sha256(raw).hexdigest() != digest:
+                    raise ValueError("La referencia manual no coincide con la calibración")
+                reference = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+                if reference is None:
+                    raise ValueError("La imagen de referencia manual no se puede leer")
+                self.framing = FramingGuard(reference, operator_invalidated=invalidated)
+            else:
+                self.framing = PatternFramingGuard(
+                    calibration["pattern_evidence"], dimensions=self.dimensions, operator_invalidated=invalidated,
+                )
         if infer_remotely or unified_directory is not None:
             detectors = nullcontext((None, None))
         else:
@@ -809,8 +826,10 @@ def run(args, status, stop_reason, *, model_cache=None):
                     status.timings["rules"].append(rules_ms)
                     processed_at = max(received_at, utc_now())
                     status.metrics["frames_processed"] += 1
-                    if fixed := getattr(pipeline.perception, "fixed_equipment", None):
-                        status.metrics["fixed_equipment_suppressed"] = fixed.suppressed
+                    fixed = getattr(pipeline.perception, "fixed_equipment", None)
+                    suppressed = getattr(fixed, "suppressed", None)
+                    if isinstance(suppressed, int):
+                        status.metrics["fixed_equipment_suppressed"] = suppressed
                     status.last_frame_at = received_at.isoformat()
                     status.last_frame_received = frame.received
                     last_frame = now

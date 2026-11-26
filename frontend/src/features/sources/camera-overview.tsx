@@ -23,11 +23,12 @@ const statusLabels: Record<string, string> = {
   connecting: "Conectando",
   transmitting: "Transmitiendo",
   analyzing: "Analizando",
-  no_signal: "Sin señal",
+  no_signal: "Esperando señal",
   overloaded: "Inferencia saturada",
   reconnecting: "Reconectando",
+  switching: "Cargando siguiente grabación",
   stopped: "Detenida",
-  error: "Error",
+  error: "Sin conexión",
 };
 export function statusLabel(status: string) {
   return statusLabels[status] ?? "Estado desconocido";

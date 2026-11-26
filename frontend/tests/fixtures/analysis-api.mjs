@@ -416,10 +416,10 @@ export async function startFixtureApi(port = 8000) {
             preview_url: null,
             metrics: null,
           };
-        if (labControl.cameraStatus === "reconnecting")
+        if (["reconnecting", "stopped", "switching"].includes(labControl.cameraStatus))
           return {
             ...cameraFixture,
-            status: "reconnecting",
+            status: labControl.cameraStatus,
             preview_url: null,
             metrics: null,
           };

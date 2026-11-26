@@ -32,6 +32,7 @@ export function CameraLiveVideo({
   cameraUrl,
   settingsUrl,
   operationalState,
+  observationsAvailable = true,
   onPlaybackFps,
 }: {
   id: string;
@@ -42,6 +43,7 @@ export function CameraLiveVideo({
   cameraUrl?: string;
   settingsUrl?: string;
   operationalState?: string;
+  observationsAvailable?: boolean;
   runId?: string | null;
   onPlaybackFps?: (fps: number | null) => void;
 }) {
@@ -137,7 +139,7 @@ export function CameraLiveVideo({
             runId={runId}
             matcher={matcher}
             pauseButton={pauseButton}
-            overlay={!viewOnly && overlay}
+            overlay={!viewOnly && overlay && observationsAvailable}
             showIds={showIds}
             showZones={showZones}
             showDistances={showDistances}
@@ -148,9 +150,11 @@ export function CameraLiveVideo({
             metricUnit={metricUnit}
             onMetricUnit={(unit) => setPreference("unit", unit)}
           />
-        ) : enabled && !paused ? <CameraLoadingState phase="preparing" /> : (
+        ) : enabled && !paused ? <CameraLoadingState phase="preparing">
+          {operationalState && <p className="text-sm text-white">{operationalState}</p>}
+        </CameraLoadingState> : (
           <div className="grid size-full place-items-center text-sm text-white/75">
-            {!enabled ? "Cámara detenida" : "Video pausado"}
+            {!enabled ? operationalState ?? "Cámara detenida" : "Video pausado"}
           </div>
         )}
         {fullscreenError && <p className="operix-player-notice" role="status">Pantalla completa no disponible.</p>}
@@ -500,6 +504,7 @@ function LiveStream({
           disableRemotePlayback
         />
         <CameraLiveOverlay
+          key={runId}
           id={id}
           runId={runId}
           matcher={matcher}
@@ -515,6 +520,8 @@ function LiveStream({
         />
         {playing ? <p role="status" className="sr-only">Video disponible</p> : (
           <CameraLoadingState phase={status}>
+            {operationalState && operationalState !== "Analizando" && status !== "denied" && status !== "unsupported" &&
+              <p className="text-sm text-white">{operationalState}</p>}
             {status === "blocked" && (
               <Button
                 ref={playButton}
@@ -526,6 +533,7 @@ function LiveStream({
           </CameraLoadingState>
         )}
       </div>
+      {playing && !overlay && operationalState && <p className="operix-player-status">{operationalState}</p>}
       {playing && overlay && (
         <div className="operix-player-status">
           <p>{operationalState && operationalState !== "Analizando" ? operationalState : overlayStatus === "searching" ? "Sincronizando análisis…" : overlayLabels[overlayStatus]}</p>

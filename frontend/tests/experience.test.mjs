@@ -45,12 +45,13 @@ test("la guía operacional adapta historial e indicadores al rol", () => {
   for (const kind of ["overview", "analysis"]) {
     assert.deepEqual(
       guideSteps(kind, "viewer").map(({ route }) => route),
-      ["/indicators", "/account"],
+      ["/monitoring", "/sources", "/indicators", "/account"],
     );
     for (const role of ["administrator", "safety_lead"]) {
       const steps = guideSteps(kind, role);
       assert.ok(steps.some(({ target }) => target.includes("evidence-title")));
-      assert.ok(steps.every(({ route }) => route !== "/users"));
+      assert.equal(steps.some(({ route }) => route === "/users"), role === "administrator" && kind === "overview");
+      assert.equal(steps.some(({ route }) => route === "/admin/camera-lab"), role === "administrator" && kind === "overview");
     }
   }
   assert.equal(guideSteps("analysis", "administrator").length, 10);

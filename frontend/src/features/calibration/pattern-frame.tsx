@@ -18,6 +18,7 @@ export function PatternFrame({
   points,
   zones,
   selectable,
+  actionLabel,
   onPoint,
 }: {
   frame: string;
@@ -25,6 +26,7 @@ export function PatternFrame({
   points: Point[];
   zones: ReviewZone[];
   selectable: boolean;
+  actionLabel?: string;
   onPoint: (point: Point) => void;
 }) {
   const [cursor, setCursor] = useState<Point>([0.5, 0.5]);
@@ -32,7 +34,7 @@ export function PatternFrame({
   const [failed, setFailed] = useState(false);
   const [showZones, setShowZones] = useState(false);
   const activeZones = zones.filter((zone) => zone.enabled !== false);
-  const inFrame = selectable && loaded && !failed && points.length < 2;
+  const inFrame = selectable && loaded && !failed && (Boolean(actionLabel) || points.length < 2);
 
   return (
     <figure className={styles.figure}>
@@ -105,7 +107,7 @@ export function PatternFrame({
           <button
             type="button"
             className={styles.pickPoint}
-            aria-label={`Marcar punto de control ${points.length + 1}. Usa las flechas para mover el cursor y pulsa Intro para marcar.`}
+            aria-label={`${actionLabel ?? `Marcar punto de control ${points.length + 1}`}. Usa las flechas para mover el cursor y pulsa Intro.`}
             onClick={(event) => {
               const point = event.detail === 0 ? cursor : pointInFrame(event);
               if (point) onPoint(point);

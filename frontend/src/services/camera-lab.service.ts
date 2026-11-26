@@ -82,6 +82,8 @@ export type CameraCatalog = {
   cameras: LabCamera[];
   capacity: number;
   can_edit: boolean;
+  laboratory_active?: boolean | null;
+  file_analyses?: number;
 };
 
 export type CameraControlEntry = Pick<

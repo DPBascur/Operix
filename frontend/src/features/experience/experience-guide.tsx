@@ -504,13 +504,13 @@ export function ExperienceGuide({
                 >
                   Recorrer Operix
                 </button>
-                <button
+                {user.role !== "viewer" && <button
                   type="button"
                   className="button button-outline"
                   onClick={() => begin("analysis")}
                 >
                   Realiza tu primer análisis
-                </button>
+                </button>}
               </div>
             </>
           )}

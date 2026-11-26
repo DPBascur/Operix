@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { SpotlightCard } from "@/components/effects/spotlight-card";
 import { OperixScanLoader } from "@/components/ui/operix-scan-loader";
+import { useSession } from "@/features/auth/session-provider";
 import {
   analysisService,
   type AnalysisProfile,
@@ -25,7 +26,7 @@ const fallbackNames: Record<AnalysisProfile, string> = {
   C: "Box pickup",
 };
 
-function SourcePreview({ source }: { source: VideoSource }) {
+function SourcePreview({ source, playback = false }: { source: VideoSource; playback?: boolean }) {
   if (!source.previewUrl) {
     return (
       <div className="source-preview-fallback" aria-hidden="true">
@@ -38,10 +39,11 @@ function SourcePreview({ source }: { source: VideoSource }) {
       className="source-preview-video"
       muted
       playsInline
-      preload="metadata"
+      controls={playback}
+      preload={playback ? "none" : "metadata"}
       src={source.previewUrl}
       onLoadedMetadata={(event) => {
-        event.currentTarget.currentTime = 0.1;
+        if (!playback) event.currentTarget.currentTime = 0.1;
       }}
       aria-label={`Vista previa de ${source.name}`}
     />
@@ -51,9 +53,11 @@ function SourcePreview({ source }: { source: VideoSource }) {
 function SourceCard({
   source,
   profile,
+  readonly,
 }: {
   source: VideoSource;
   profile?: AnalysisProfile;
+  readonly?: boolean;
 }) {
   const href =
     source.type === "local"
@@ -63,7 +67,7 @@ function SourceCard({
   return (
     <Card className="source-card surface-card" role="article">
       <div className="source-card-media">
-        <SourcePreview source={source} />
+        <SourcePreview source={source} playback={readonly} />
         <span className="source-card-status">
           {profile ? `Demo ${profile}` : "Carga manual"}
         </span>
@@ -73,16 +77,18 @@ function SourceCard({
           <h3>{source.name}</h3>
           <p>{source.location}</p>
         </div>
-        <Link href={href} aria-label={`Abrir ${source.name} en análisis`}>
+        {!readonly && <Link href={href} aria-label={`Abrir ${source.name} en análisis`}>
           {profile ? "Abrir demo" : "Elegir video"}{" "}
           <ArrowRight aria-hidden="true" />
-        </Link>
+        </Link>}
       </div>
     </Card>
   );
 }
 
 export function SourceCatalog({ compact = false }: { compact?: boolean }) {
+  const { user } = useSession();
+  const readonly = user?.role === "viewer";
   const [profiles, setProfiles] = useState<AnalysisProfileDefinition[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +111,7 @@ export function SourceCatalog({ compact = false }: { compact?: boolean }) {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, readonly]);
 
   const demoSources = useMemo(
     () =>
@@ -136,7 +142,7 @@ export function SourceCatalog({ compact = false }: { compact?: boolean }) {
   return (
     <div className={compact ? "source-catalog is-compact" : "source-catalog"}>
       {!compact && <CameraWorkspace />}
-      {compact && (
+      {compact && !readonly && (
         <section className="analysis-launch" aria-labelledby="launch-title">
           <div className="analysis-launch-copy">
             <span className="eyebrow">Sesión local</span>
@@ -194,9 +200,9 @@ export function SourceCatalog({ compact = false }: { compact?: boolean }) {
         ) : (
           <div className="source-grid">
             {demoSources.map(({ source, profile }) => (
-              <SourceCard key={source.id} source={source} profile={profile} />
+              <SourceCard key={source.id} source={source} profile={profile} readonly={readonly} />
             ))}
-            {!compact &&
+            {!compact && !readonly &&
               profiles
                 .filter((profile) => !profile.default_demo_video)
                 .map((profile) => (
@@ -214,12 +220,12 @@ export function SourceCatalog({ compact = false }: { compact?: boolean }) {
                     </p>
                   </article>
                 ))}
-            {!compact && <SourceCard source={localSource} />}
+            {!compact && !readonly && <SourceCard source={localSource} />}
           </div>
         )}
       </section>
 
-      {!compact && (
+      {!compact && !readonly && (
         <>
           <section
             className="source-section"

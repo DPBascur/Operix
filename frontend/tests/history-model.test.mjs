@@ -9,7 +9,22 @@ import {
   parseFrequency,
   summarizeApiHistory,
   historyHref,
+  eventSpatialName,
 } from "../src/features/dashboard/history-model.ts";
+
+test("nombres del snapshot se muestran sin cambiar los IDs usados al filtrar", () => {
+  const source = { camera_id: "lab-cam-02", spatial_configuration: {
+    zones: [{ zone_id: "a", name: "Pasillo" }],
+    rules: [{ rule_id: "r", name: "Permanencia académica" }],
+  }};
+  const summary = summarizeHistory([
+    { id: "1", occurred_at: "2026-11-04T02:00:00Z", event_type: "zone_dwell", zone_id: "a", rule_id: "r", source },
+  ], "2026-11");
+  assert.deepEqual(summary.zones, [{ label: "a", name: "Pasillo", count: 1 }]);
+  assert.deepEqual(summary.rules, [{ label: "r", name: "Permanencia académica", count: 1 }]);
+  assert.deepEqual(summary.cameras, [{ label: "lab-cam-02", count: 1 }]);
+  assert.equal(eventSpatialName(undefined, "zone", "histórica"), "histórica");
+});
 test("errores de conexión, timeout y JSON usan mensajes recuperables", () => {
   assert.match(
     historyError(new TypeError("Failed to fetch")),

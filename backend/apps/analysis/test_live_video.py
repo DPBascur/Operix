@@ -26,13 +26,26 @@ class LiveVideoTests(APITestCase):
         self.admin = get_user_model().objects.create(username="live-admin", is_superuser=True)
 
     @patch("apps.analysis.live_video.http.client.HTTPConnection")
-    def test_media_requires_session_and_analysis_permission(self, upstream):
+    def test_viewer_can_relay_authorized_video_without_access_to_analysis(self, upstream):
         self.assertEqual(self.client.get(self.endpoint + "index.m3u8").status_code, 401)
         viewer = get_user_model().objects.create(username="live-viewer")
         viewer.groups.add(Group.objects.get_or_create(name=VIEWER_GROUP)[0])
         self.client.force_authenticate(viewer)
-        self.assertEqual(self.client.get(self.endpoint + "part.mp4/").status_code, 403)
-        upstream.assert_not_called()
+        part = upstream.return_value.getresponse.return_value.__enter__.return_value
+        part.status = 200
+        part.read.return_value = b"#EXTM3U\nstream.m3u8\n"
+        part.headers = Message()
+        part.headers["Set-Cookie"] = "hlsSession=aa112233-4455-6677-8899-aabbccddeeff"
+        self.assertEqual(self.client.get(self.endpoint + "index.m3u8").status_code, 200)
+        base = "/api/v1/analysis/cameras/"
+        inventory = self.client.get(base).json()
+        self.assertFalse(inventory["can_edit"])
+        self.assertNotIn("configuration", inventory["cameras"][0])
+        self.assertEqual(self.client.get(self.endpoint + "observations/").status_code, 403)
+        self.assertEqual(self.client.post(base + "lab-cam-01/start/").status_code, 403)
+        self.assertEqual(self.client.patch(base + "control/", {"enabled": True}).status_code, 403)
+        self.assertEqual(self.client.post("/api/v1/analysis/sessions/").status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/events/").status_code, 403)
 
     @patch("apps.analysis.live_video.http.client.HTTPConnection")
     def test_allowed_asset_and_bounded_hls_query_pass_to_the_fixed_relay(self, upstream):

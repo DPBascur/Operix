@@ -50,12 +50,13 @@ class RecordedFraming:
 
 
 class FramingGuard:
-    def __init__(self):
+    def __init__(self, reference=None, *, operator_invalidated=False):
         self.state = "UNAVAILABLE"
         self.reason = "awaiting_reference"
         self._orb = cv2.ORB_create(nfeatures=1600, fastThreshold=12, edgeThreshold=19)
         self._matcher = cv2.BFMatcher(cv2.NORM_HAMMING)
-        self._reference = None
+        self._fixed_reference = reference is not None
+        self._reference = self._features(reference, ()) if self._fixed_reference else None
         self._next_sample = 0.
         self._shift_samples = 0
         self._stable_samples = 0
@@ -64,6 +65,17 @@ class FramingGuard:
         self._inliers = 0
         self.first_suspended_frame = None
         self.invalidated_frame = None
+        if operator_invalidated:
+            self.state, self.reason = "INVALID", "operator_invalidated"
+
+    def reference_usable(self):
+        return self._reference is not None and self._distributed(self._reference[0], self._reference[2])
+
+    def suspend(self, reason):
+        if self.state != "INVALID":
+            self.state, self.reason = "UNAVAILABLE", reason
+            self._shift_samples = self._stable_samples = 0
+            self._next_sample = 0.
 
     def _features(self, frame, boxes):
         height, width = frame.shape[:2]
@@ -129,7 +141,7 @@ class FramingGuard:
         self._next_sample = timestamp_s + SAMPLE_SECONDS
         self._sample_frame = frame_index
         current = self._features(frame, boxes)
-        if frame_index == 0:
+        if frame_index == 0 and not self._fixed_reference:
             self._reference = current
             if self._distributed(current[0], current[2]):
                 self.state, self.reason = "VALID", "reference_ready"

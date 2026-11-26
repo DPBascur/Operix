@@ -29,6 +29,7 @@ export type PatternEvidence = {
 export type PatternProposal = {
   proposal_id: string | null;
   discovery_id?: string;
+  manual_id?: string;
   preview_url?: string | null;
   expires_at?: string;
   status: "candidate" | "requires_review" | "invalid";
@@ -134,5 +135,12 @@ export const automaticCalibrationService = {
       },
       signal,
     );
+  },
+  confirmManual<T>(source: CalibrationSource, manualId: string, points: Point[],
+    width: number, depth: number, signal: AbortSignal) {
+    return post<T>(`${calibrationUrl(source)}confirm/`, {
+      manual_id: manualId, revision: source.revision, image_points: points,
+      width_m: width, depth_m: depth, zones_reviewed: true,
+    }, signal);
   },
 };

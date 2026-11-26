@@ -33,7 +33,7 @@ export function canOpen(path: string, role: OperixUser["role"]) {
   if (page === "account") return true;
   if (page === "users" || page === "admin") return false;
   if (role === "safety_lead") return true;
-  return ["indicators", "experience"].includes(page);
+  return ["/sources", "/monitoring", "/monitoring/display", "/indicators", "/experience"].includes(path.split("?")[0]);
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -89,7 +89,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const next = path + window.location.search;
       router.replace(`/login?next=${encodeURIComponent(next)}`);
     } else if (!login && user && !canOpen(path, user.role)) {
-      router.replace(user.role === "viewer" ? "/indicators" : "/");
+      router.replace(user.role === "viewer" ? "/monitoring" : "/");
     }
   }, [login, path, router, user]);
 

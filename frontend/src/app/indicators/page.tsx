@@ -25,7 +25,7 @@ export default async function IndicatorsPage({
         ? type
         : undefined,
     initialSource:
-      source === "demo" || source === "manual" || source === "unknown"
+      source === "demo" || source === "manual" || source === "unknown" || source === "lab"
         ? source
         : undefined,
   };

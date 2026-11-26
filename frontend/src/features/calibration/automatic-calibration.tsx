@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { validPolygon } from "@/features/analysis/zone-editor-geometry";
 import {
   automaticCalibrationService,
   CalibrationRequestError,
@@ -22,6 +23,72 @@ import {
 } from "./calibration-input";
 import { PatternFrame, type ReviewZone } from "./pattern-frame";
 import styles from "./automatic-calibration.module.css";
+
+type ManualMeasurement = { points: Point[]; width: number; depth: number };
+
+function ManualReferences({ frame, proposal, zones, disabled, onConfirm }: {
+  frame: string;
+  proposal: PatternProposal;
+  zones: ReviewZone[];
+  disabled: boolean;
+  onConfirm: (value: ManualMeasurement) => void;
+}) {
+  const [edits, setEdits] = useState<Point[][]>([[]]);
+  const points = edits.at(-1) ?? [];
+  const [selected, select] = useState<number>();
+  const [width, setWidth] = useState("");
+  const [depth, setDepth] = useState("");
+  const [reviewed, setReviewed] = useState(false);
+  const valid = points.length === 4 && validPolygon(points);
+  const measured = [Number(width), Number(depth)].every((value) => value >= .001 && value <= 10000);
+
+  function edit(next: Point[]) {
+    setEdits((history) => [...history.slice(-30), next]);
+    select(undefined);
+    setReviewed(false);
+  }
+
+  return (
+    <fieldset className={styles.group} disabled={disabled}>
+      <legend>Referencias manuales</legend>
+      <p>Pulsa las cuatro esquinas de un rectángulo medido sobre el suelo, en orden. El lado 1–2 es el ancho y el 2–3, el fondo.</p>
+      <PatternFrame frame={frame} proposal={proposal} points={points} zones={zones}
+        selectable={!disabled && (points.length < 4 || selected !== undefined)}
+        actionLabel={selected === undefined ? `Marcar referencia ${points.length + 1}` : `Mover referencia ${selected + 1}`}
+        onPoint={(point) => edit(selected === undefined ? [...points, point] :
+          points.map((value, index) => index === selected ? point : value))} />
+      <p role="status">{points.length} de 4 referencias{points.length === 4 && !valid ? " · Revisa el orden de las esquinas" : ""}</p>
+      <div className={styles.pointActions}>
+        <label>Punto para editar
+          <select className="input" value={selected ?? ""} onChange={(event) => select(event.target.value === "" ? undefined : Number(event.target.value))}>
+            <option value="">Selecciona un punto</option>
+            {points.map((_, i) => <option key={i} value={i}>Punto {i + 1}</option>)}
+          </select>
+        </label>
+        <Button variant="outline" disabled={selected === undefined} onClick={() => edit(points.filter((_, i) => i !== selected))}>Eliminar punto</Button>
+        <Button variant="outline" disabled={edits.length < 2} onClick={() => {
+          setEdits(edits.slice(0, -1));
+          select(undefined);
+          setReviewed(false);
+        }}>Deshacer</Button>
+        <Button variant="outline" disabled={!points.length} onClick={() => edit([])}>Reiniciar puntos</Button>
+      </div>
+      {valid && <>
+        <div className={styles.fields}>
+          <label>Ancho, lado 1–2 (m)<Input type="number" min=".001" step="any" value={width} onChange={(event) => setWidth(event.target.value)} /></label>
+          <label>Fondo, lado 2–3 (m)<Input type="number" min=".001" step="any" value={depth} onChange={(event) => setDepth(event.target.value)} /></label>
+        </div>
+        <label className={styles.check}>
+          <input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} />
+          Confirmo las medidas del suelo y revisé la ubicación de las zonas.
+        </label>
+        <div><Button disabled={!measured || !reviewed} onClick={() => onConfirm({ points, width: Number(width), depth: Number(depth) })}>
+          Validar y guardar calibración
+        </Button></div>
+      </>}
+    </fieldset>
+  );
+}
 
 const emptyMarker: MarkerDraft = {
   id: "",
@@ -140,10 +207,11 @@ export function AutomaticCalibration<T>({
   const markerId = useRef(markers.length);
   const [provenance, setProvenance] = useState(reuseSavedReferences ? saved?.pattern_evidence?.provenance ?? "" : "");
   const [discovery, setDiscovery] = useState<PatternProposal>();
+  const [manualOpen, setManualOpen] = useState(false);
   const [proposal, setProposal] = useState<PatternProposal>();
   const [frame, setFrame] = useState("");
   const [expired, setExpired] = useState(false);
-  const [phase, setPhase] = useState<"discover" | "capture" | "confirm">();
+  const [phase, setPhase] = useState<"discover" | "capture" | "confirm" | "manual">();
   const [message, setMessage] = useState("");
   const [refreshNeeded, setRefreshNeeded] = useState(false);
   const [points, setPoints] = useState<Point[]>([]);
@@ -199,7 +267,7 @@ export function AutomaticCalibration<T>({
   const showMeasurements = !isCamera || enoughReferences;
   const stage = ready ? 4 : proposal ? 3 : enoughReferences ? 2 : phase === "discover" || discovery ? 1 : 0;
 
-  async function run(operation: "discover" | "capture" | "confirm") {
+  async function run(operation: "discover" | "capture" | "confirm" | "manual", measurement?: ManualMeasurement) {
     if (disabled || request.current) return;
     if (operation === "capture" && !layout) return;
     if (
@@ -220,6 +288,7 @@ export function AutomaticCalibration<T>({
         setProposal(undefined);
         setFrame("");
         setDiscovery(undefined);
+        setManualOpen(false);
         const next = await automaticCalibrationService.discover(source, controller.signal);
         if (!controller.signal.aborted) {
           setDiscovery(next);
@@ -268,6 +337,9 @@ export function AutomaticCalibration<T>({
           setFrame(preview ?? "");
           setProposal(next);
         }
+      } else if (operation === "manual" && discovery?.manual_id && measurement) {
+        result = await automaticCalibrationService.confirmManual<T>(source, discovery.manual_id,
+          measurement.points, measurement.width, measurement.depth, controller.signal);
       } else if (proposal?.proposal_id && control) {
         result = await automaticCalibrationService.confirm<T>(
           source,
@@ -285,7 +357,7 @@ export function AutomaticCalibration<T>({
           );
         setRefreshNeeded(
           (cause instanceof CalibrationRequestError && cause.status === 409) ||
-            (interrupted && operation === "confirm"),
+            (interrupted && (operation === "confirm" || operation === "manual")),
         );
         setMessage(
           cause instanceof Error && !interrupted
@@ -385,7 +457,7 @@ export function AutomaticCalibration<T>({
             </div>
             {discovery && (
               <>
-                {calibrationFrame(discovery.preview_url) && <PatternFrame
+                {!manualOpen && calibrationFrame(discovery.preview_url) && <PatternFrame
                   frame={calibrationFrame(discovery.preview_url)!}
                   proposal={discovery} points={[]} zones={[]} selectable={false} onPoint={() => {}}
                 />}
@@ -394,6 +466,15 @@ export function AutomaticCalibration<T>({
                     ? `Marcadores detectados · ${discovery.references.map(({ id }) => id).join(", ")}`
                     : `Se necesitan al menos tres marcadores visibles. Usa marcadores ArUco ${dictionary} planos y separados sobre el suelo, con buena iluminación y sin obstrucciones. Sin una referencia física válida se usan distancias normalizadas.`}
                 </p>
+                {discovery.manual_id && calibrationFrame(discovery.preview_url) && (
+                  manualOpen ? <ManualReferences frame={calibrationFrame(discovery.preview_url)!}
+                    proposal={discovery} zones={zones} disabled={disabled}
+                    onConfirm={(measurement) => void run("manual", measurement)} /> :
+                    <div><Button variant="outline" onClick={() => setManualOpen(true)}>Marcar referencias en la imagen</Button></div>
+                )}
+                {isCamera && !saved && <p className="text-sm text-text-secondary">
+                  Si no tienes medidas físicas, vuelve al monitoreo para continuar con distancias normalizadas.
+                </p>}
               </>
             )}
         </section>

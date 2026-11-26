@@ -5,6 +5,7 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import { OperixScanLoader } from "@/components/ui/operix-scan-loader";
 import { useSession } from "@/features/auth/session-provider";
+import { usePageVisible } from "@/features/sources/camera-visibility";
 import { apiFetch } from "@/services/browser-session";
 import { eventTypeName } from "@/services/event-contract";
 import { HistoricalDashboard } from "./historical-dashboard";
@@ -22,6 +23,7 @@ export function IndicatorsAccess(
 }
 
 function SharedIndicators({ initialMonth }: { initialMonth?: string }) {
+  const visible = usePageVisible();
   const currentMonth = new Date().toISOString().slice(0, 7);
   const [month, setMonth] = useState(initialMonth ?? currentMonth);
   const [state, setState] = useState<{
@@ -32,23 +34,33 @@ function SharedIndicators({ initialMonth }: { initialMonth?: string }) {
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
+    if (!visible) return;
     const request = new AbortController();
     const params = new URLSearchParams({ month });
-    apiFetch("/api/v1/indicators/shared/?" + params, {
-      cache: "no-store",
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),
-    })
-      .then(async (response) => {
+    let next: ReturnType<typeof setTimeout>;
+    async function refresh() {
+      try {
+        const response = await apiFetch("/api/v1/indicators/shared/?" + params, {
+          cache: "no-store",
+          signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),
+        });
         if (!response.ok) throw new Error();
         const data = parseFrequency(await response.json());
         if (!request.signal.aborted) setState({ month, data });
-      })
-      .catch(() => {
+      } catch {
         if (!request.signal.aborted)
           setState({ month, error: "No se pudieron cargar los indicadores." });
-      });
-    return () => request.abort();
-  }, [month, revision]);
+      } finally {
+        if (!request.signal.aborted)
+          next = setTimeout(() => void refresh(), 8000);
+      }
+    }
+    void refresh();
+    return () => {
+      clearTimeout(next);
+      request.abort();
+    };
+  }, [month, revision, visible]);
 
   const result = state?.month === month ? state : undefined;
   const frequency = result?.data;
