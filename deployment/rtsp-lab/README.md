@@ -488,6 +488,11 @@ guardada después de volver a iniciar el Backend.
 
 ### Recuperar LEGACY_DUAL
 
+La sobrecapa `compose.simulation-demos.yaml` selecciona LEGACY_DUAL para
+las tres simulaciones incluidas. `OPERIX_SIMULATION_DETECTOR_PROFILE`
+permite cambiar ese perfil. Las grabaciones reales, cargas y cámaras
+continúan usando `OPERIX_DETECTOR_PROFILE`.
+
 1. Registra la configuración efectiva de Compose del Backend, las
    asignaciones y el estado de las cámaras. Haz un respaldo restaurable
    de PostgreSQL y evidencias. Conserva los pesos aprobados de ambos
@@ -557,18 +562,20 @@ su configuración por cámara y su comprobación de encuadre.
 Las [configuraciones experimentales](recording-scenarios.json) fijan la
 huella, geometría y parámetros de cada demostración. Django asigna la versión
 de regla a partir del historial de cada cámara y la conserva en el expediente.
-Para reproducir la prueba usa esta selección temporal:
+**Usar listas verificadas** selecciona las grabaciones cuando sus tres
+revisiones de cámara coinciden con el manifiesto:
 
 | Cámara | Orden de grabaciones y regla |
 |---|---|
-| 01 | `nvidia-w026-c02` con proximidad en el acceso al pasillo, luego `nvidia-w026-c00` con permanencia. |
+| 01 | `nvidia-w026-c02` con proximidad en el acceso al pasillo. |
 | 02 | `nvidia-w027-c05` con ingreso observado de un peatón. |
-| 03 | `nvidia-w027-c06` con proximidad. Este escenario negativo contiene peatones y robots móviles. |
+| 03 | `onal-7-tr21` con ingreso observado de un peatón en un sector de paso. |
 
 Activa la repetición en las tres listas. La zona de C02 delimita el acceso
 peatonal de esta grabación. Sus resultados se interpretan dentro de esa zona.
-Önal 7_tr21 conserva valor para reproducir falsas detecciones sobre
-maquinaria fija y permanece en el catálogo.
+C00 y C06 permanecen en el catálogo para reproducir fallos por oclusión y
+confusión con robots móviles. Önal 7_tr21 se usa para demostrar ingreso peatonal.
+La maquinaria fija de esa escena puede confundirse con un montacargas.
 
 Para preparar C05, usa [Camera_0005.mp4 de Warehouse 027 (NVIDIA, CC BY 4.0)](https://huggingface.co/datasets/nvidia/PhysicalAI-SmartSpaces/blob/d38193be60906679124732a4be9a6516821e2bed/MTMC_Tracking_2026/test/Warehouse_027/videos/Camera_0005.mp4).
 El original tiene SHA-256

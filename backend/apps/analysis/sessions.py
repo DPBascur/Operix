@@ -80,8 +80,9 @@ def frozen_perception():
     }
 
 
-def active_perception():
-    profile = os.environ.get("OPERIX_DETECTOR_PROFILE", "legacy-dual")
+def active_perception(profile=None):
+    if profile is None:
+        profile = os.environ.get("OPERIX_DETECTOR_PROFILE", "legacy-dual")
     if profile == "legacy-dual":
         return frozen_perception()
     if profile != "unified-v7":
@@ -675,7 +676,11 @@ def _start_session(session: AnalysisSession) -> None:
         forklift = Path(settings.OPERIX_FORKLIFT_WEIGHTS) if settings.OPERIX_FORKLIFT_WEIGHTS else None
         if not python.is_file() or person is None or not person.is_file() or forklift is None or not forklift.is_file():
             raise RuntimeError("Configure OPERIX_ENGINE_PYTHON y los pesos person/forklift fuera de Git")
-        perception = active_perception()
+        detector_profile = os.environ.get("OPERIX_DETECTOR_PROFILE", "legacy-dual")
+        simulation_id = PROFILE_DEMO_SETTINGS[session.profile][0]
+        if session.source_kind == "demo" and session.demo_source_id == simulation_id:
+            detector_profile = os.environ.get("OPERIX_SIMULATION_DETECTOR_PROFILE", detector_profile)
+        perception = active_perception(detector_profile)
         base = session.operational_config()
         actual, policy = session.policy_configuration(base)
         if (actual.get("calibration") or {}).get("status") == "invalid":
@@ -762,6 +767,7 @@ def _start_session(session: AnalysisSession) -> None:
         (session.directory / "run_config.json").write_text(
             json.dumps(session.active_config, ensure_ascii=False), encoding="utf-8")
         env = event_publisher_environment() if settings.EVENT_POST_ENABLED else os.environ.copy()
+        env["OPERIX_DETECTOR_PROFILE"] = detector_profile
         env["YOLO_CONFIG_DIR"] = str(session.directory)
         env["OPERIX_WORKER_PARENT_PIPE"] = "1"
         session.state = "preparing"

@@ -1,6 +1,7 @@
 """Fallos y concurrencia local sin GPU, modelos ni base de datos."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -75,6 +76,41 @@ class SessionHardeningTests(SimpleTestCase):
         self.assertEqual(status["state"], "completed")
         self.assertFalse(status["preview"]["pending"])
         self.assertIsNotNone(status["result"])
+
+    @override_settings(EVENT_POST_ENABLED=False)
+    def test_simulation_detector_override_is_scoped_and_matches_worker_snapshot(self):
+        model = self.root / "industrial-unified.onnx"
+        model.touch()
+        environment = {
+            "OPERIX_DETECTOR_PROFILE": "unified-v7",
+            "OPERIX_UNIFIED_V7_DIR": str(self.root),
+            "OPERIX_SIMULATION_DETECTOR_PROFILE": "legacy-dual",
+        }
+        process = Mock()
+        process.poll.return_value = 0
+        variants = (
+            ("demo", "forklift_human_nearmiss", "legacy-dual"),
+            ("demo", "cctv_ingreso", "unified-v7"),
+            ("manual", "forklift_human_nearmiss", "unified-v7"),
+        )
+        with (
+            patch.dict(os.environ, environment),
+            patch.object(sessions.subprocess, "Popen", return_value=process) as spawn,
+            patch.object(sessions.threading, "Thread"),
+        ):
+            expected_unified = sessions.active_perception()["forklift"]
+            for index, (kind, demo_id, expected_profile) in enumerate(variants):
+                with self.subTest(kind=kind, demo_id=demo_id):
+                    session = self.make_session(f"detector-{index}")
+                    self.addCleanup(session.close)
+                    sessions._sessions[session.id] = session
+                    session.source_kind = kind
+                    session.demo_source_id = demo_id
+                    sessions.start_session(session)
+                    self.assertEqual(spawn.call_args.kwargs["env"]["OPERIX_DETECTOR_PROFILE"], expected_profile)
+                    expected_model = (sessions.frozen_perception()["forklift"]
+                                      if expected_profile == "legacy-dual" else expected_unified)
+                    self.assertEqual(session.active_config["forklift"], expected_model)
 
     def test_disconnected_preview_does_not_hold_completed_result(self):
         self.completed()

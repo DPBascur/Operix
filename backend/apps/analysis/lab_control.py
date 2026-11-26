@@ -488,9 +488,9 @@ def demonstration_playlists(catalog, captures, revisions):
     try:
         scenarios = json.loads(DEMONSTRATION_SCENARIOS.read_bytes())
         assignments = {
-            "lab-cam-01": ("proximity", "dwell"),
+            "lab-cam-01": ("proximity",),
             "lab-cam-02": ("entry",),
-            "lab-cam-03": ("negative",),
+            "lab-cam-03": ("onal_entry",),
         }
         playlists = {}
         for camera_id, names in assignments.items():

@@ -78,7 +78,7 @@ class ManagedLabTests(APITestCase):
 
     def test_demonstration_requires_the_exact_reviewed_recording_configuration(self):
         scenarios = json.loads(lab_control.DEMONSTRATION_SCENARIOS.read_bytes())
-        selections = (("01", "proximity"), ("01", "dwell"), ("02", "entry"), ("03", "negative"))
+        selections = (("01", "proximity"), ("02", "entry"), ("03", "onal_entry"))
         catalog, captures, revisions = {}, {}, {}
         for slot, name in selections:
             scenario = scenarios[name]
@@ -93,8 +93,9 @@ class ManagedLabTests(APITestCase):
                           "zones": [scenario["zone"]], "rules": [scenario["rule"]]},
             )
         plan = lab_control.demonstration_playlists(catalog, captures, revisions)
-        self.assertEqual(plan["lab-cam-01"], {"media_ids": ["nvidia-w026-c02", "nvidia-w026-c00"], "repeat": True})
+        self.assertEqual(plan["lab-cam-01"], {"media_ids": ["nvidia-w026-c02"], "repeat": True})
         self.assertEqual(plan["lab-cam-02"], {"media_ids": ["nvidia-w027-c05"], "repeat": True})
+        self.assertEqual(plan["lab-cam-03"], {"media_ids": ["onal-7-tr21"], "repeat": True})
         # Saving the same reviewed rules in installations with different history
         # assigns different version numbers.
         for revision in revisions.values():
@@ -105,7 +106,7 @@ class ManagedLabTests(APITestCase):
         rules[0] = {**rule, "parameters": {**rule["parameters"], "class_name": "forklift"}}
         self.assertIsNone(lab_control.demonstration_playlists(catalog, captures, revisions))
         rules[0] = rule
-        revisions[("lab-cam-03", "negative")].document = {}
+        revisions[("lab-cam-03", "onal_entry")].document = {}
         self.assertIsNone(lab_control.demonstration_playlists(catalog, captures, revisions))
 
     def test_stopped_camera_configuration_matches_first_assigned_recording(self):
