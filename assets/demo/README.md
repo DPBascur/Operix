@@ -1,8 +1,7 @@
 # Clips históricos del PoC
 
 Este directorio conserva entradas y salida de OP-34/35/60/61. La salida anotada
-corresponde al PoC histórico; para el MVP dual vigente ver la
-[demo actual](v0.2.0/README.md). Los inputs originales siguen siendo fixtures
+corresponde al PoC histórico. La [demo del MVP dual](v0.2.0/README.md) conserva el corte de Etapa 3. El [candidato actual](../../README.md#demostraciones) tiene sus propios recorridos. Los inputs originales siguen siendo fixtures
 sintéticos reutilizables. Sus hashes y resultados históricos no se modifican.
 
 Estos tres MP4 históricos son excepciones deliberadas a la exclusión de videos en
@@ -18,6 +17,8 @@ No son imágenes industriales reales ni material visual creado por Operix.
 | [`forklift_human_nearmiss_ceiling00.mp4`](forklift_human_nearmiss_ceiling00.mp4) | Entrada persona–montacargas; evidencia de la limitación de `forklift` en COCO | [OP-34](../../engine/evidence/OP-34-yolo11-detection.md) |
 | [`warehouse_fire_ceiling04.mp4`](warehouse_fire_ceiling04.mp4) | Entrada principal para tracking y PoC, 277 frames a 1920×1080 y 30 FPS | [OP-35](../../engine/evidence/OP-35-bytetrack.md), [OP-61](../../engine/evidence/OP-61-poc.md) |
 | [`warehouse_fire_ceiling04_operix_annotated.mp4`](warehouse_fire_ceiling04_operix_annotated.mp4) | Salida visual anotada sobre el segundo clip; las superposiciones fueron generadas por Operix, pero el video subyacente sigue siendo material NVIDIA | [OP-60](../../engine/evidence/OP-60-visualization.md), [OP-61](../../engine/evidence/OP-61-poc.md) |
+
+[Adjunto histórico de la entrada OP-34](https://github.com/user-attachments/assets/93648968-ae9e-4c66-aef2-c04be7ff2bae) · [Entrada OP-35/60/61](https://github.com/user-attachments/assets/82707306-f3de-40d4-b8fd-fb3f3c292fee) · [Resultado anotado OP-60/61](https://github.com/user-attachments/assets/1271a029-4057-421e-a13b-72baf02d08e0).
 
 Para inspección rápida, reproducir la entrada `warehouse_fire_ceiling04.mp4` y su
 salida anotada en un reproductor MP4. Los IDs son temporales; las pérdidas,

@@ -5,6 +5,16 @@ Este documento identifica materiales y dependencias usados por el prototipo;
 se distribuye bajo [AGPL-3.0-or-later](LICENSE); ello no relicencia los
 materiales de terceros descritos aquí.
 
+## Material visual de la demostración actual
+
+| Material | Fuente y licencia | Modificaciones |
+| --- | --- | --- |
+| [Análisis de archivo](assets/demo/current/analisis-extracto.webp), captura de Análisis y fotogramas industriales de expedientes | Oğuzhan Önal y Emre Dandıl (2024), *Video Dataset for Safe and Unsafe Behaviours*, Mendeley Data V1, DOI `10.17632/xjmtb22pff.1`, [ficha original](https://data.mendeley.com/datasets/xjmtb22pff/1?download=1), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). El extracto usa `7_te6`. | Operix añade cajas, zonas y mediciones. Para el README se recortó el tiempo del extracto, se redujeron tamaño y cadencia, y se exportó a WebP sin audio. |
+| [Evidencia RTSP](assets/demo/current/rtsp-extracto.webp) y grabaciones NVIDIA visibles en Monitoreo | NVIDIA, [PhysicalAI SmartSpaces](https://huggingface.co/datasets/nvidia/PhysicalAI-SmartSpaces), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). El extracto usa Warehouse 026, Camera 0002, reproducida por RTSP en el laboratorio. | Operix añadió las anotaciones y seleccionó la ventana del evento. Para el README se redujeron tamaño y cadencia, y se exportó a WebP sin audio. |
+| [Zona de Simulación C](docs/demostracion/zona.jpg) y demás capturas del recorrido sintético | NVIDIA PhysicalAI WorldModel Synthetic Warehouse Operations Scenes, [OpenMDW-1.1 y avisos de origen](third_party/nvidia-warehouse-dataset/NOTICE.md). | Capturas de la interfaz y anotaciones de Operix sobre material sintético. |
+
+Las capturas de la interfaz reflejan ejecuciones de demostración. Los nombres de cuenta se ocultaron en las capturas revisadas. Cuando aparecen grabaciones de Önal y Dandıl en el resumen o mosaico, se aplica la atribución de la primera fila.
+
 ## Videos sintéticos NVIDIA
 
 Los dos clips de entrada y el material visual subyacente de la salida anotada

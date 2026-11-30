@@ -1,222 +1,117 @@
 # Operix
 
-Aplicación académica de análisis preventivo de video industrial. Integra detección,
-seguimiento, reglas configurables y evidencia para revisión humana.
+**Análisis preventivo de video industrial para revisión humana.** Operix ayuda a revisar interacciones entre personas, montacargas y zonas de trabajo sin tener que recorrer manualmente toda una grabación. Es un prototipo de Trabajo de Título de Ingeniería Civil en Informática de la Universidad Católica de Temuco.
 
-**Video → detector → tracking → variables espacio-temporales → reglas → evento → evidencia.**
+La **percepción** detecta objetos, los sigue y obtiene observaciones de posición, movimiento y tiempo. La **regla operacional** evalúa esas observaciones contra una condición configurada, como proximidad o permanencia. Si se satisface la condición, Operix registra un evento con su contexto y la evidencia disponible. La interpretación de lo ocurrido corresponde a quien revisa el expediente.
 
-Un evento indica que se satisfizo una condición configurada. Requiere revisión humana
-para determinar qué ocurrió.
+![Resumen operativo de Operix con eventos persistidos y filtros de procedencia](assets/demo/current/dashboard.jpg)
 
-## Demostración
+## Demostraciones
 
-1. En [Operix local](http://127.0.0.1:13000), inicia sesión y abre **Análisis**.
-   **Grabaciones reales** muestra los tres perfiles configurados en la instalación.
-   **Simulaciones de prueba** recupera los videos y las zonas originales A/B/C.
-   También puedes cargar un archivo. Sigue la [demostración reproducible con
-   Simulación C](docs/demostracion-academica.md) o consulta la
-   [procedencia de los perfiles](deployment/rtsp-lab/README.md#perfiles-de-análisis-con-grabaciones-reales).
-2. En **Gestión → Control de cámaras**, con el laboratorio apagado, guarda
-   las listas actuales. Pulsa **Cargar listas de demostración**, confirma el
-   reemplazo de las tres listas y activa el laboratorio. La opción aparece
-   cuando están disponibles las grabaciones y revisiones espaciales verificadas.
-   Cámara 01 reproduce «Warehouse 026 C02 → C00», con proximidad en el acceso
-   al pasillo y permanencia, respectivamente. Cámara 02 reproduce
-   «Warehouse 027 C05» con una regla de ingreso. Cámara 03 reproduce «Warehouse
-   027 C06» como control negativo de proximidad. Las tres listas se repiten.
-   Cada transición conserva su propia configuración y puede pausar la señal
-   mientras se prepara la grabación siguiente. Revisa los objetos marcados
-   en el expediente antes de interpretar una condición.
-3. **Fuentes** muestra el inventario y sus miniaturas. **Monitoreo** muestra las
-   señales activas y las condiciones registradas. Abre **Pantalla de vigilancia**
-   en otra pestaña para trasladarla a un monitor externo y activar pantalla completa.
-4. Abre **Eventos** o filtra el resumen por **Cámara de laboratorio**. Comprueba
-   el expediente, su regla, revisión, PNG y clip. Para Embonor se conserva
-   [el expediente de demostración](http://127.0.0.1:13000/events/21b68882-e49a-40cf-81c2-f2a0295ff393).
-5. Devuelve las listas y el estado de las cámaras a su configuración previa.
-   Los videos difíciles siguen disponibles en el catálogo para evaluación.
-
-En instalaciones nuevas, la
-[guía del laboratorio](deployment/rtsp-lab/README.md#configuración-por-grabación)
-detalla cómo reproducir las revisiones de demostración. Los videos autorizados
-se montan en solo lectura. Para habilitar las simulaciones, añade
-`compose.simulation-demos.yaml` a Compose y monta en `/data/input` los tres
-archivos de [simulación](assets/demo/README.md).
-
-## Capturas de la aplicación
-
-Las capturas se tomaron en Edge durante las pruebas en QA y en la instancia
-local. Los conteos corresponden a esas ejecuciones sobre grabaciones autorizadas.
-
-![Centro operativo con eventos persistidos y conteos por cámara](assets/demo/current/dashboard.jpg)
+| Recorrido | Qué muestra |
+| --- | --- |
+| **Análisis de archivo** | Selección de grabación o carga manual, zona y regla, vista previa durante el procesamiento y MP4 anotado al completar. [Recorrido reproducible](docs/demostracion-academica.md). |
+| **Monitoreo RTSP** | Reproducción de grabaciones autorizadas como cámaras de laboratorio, observaciones sincronizadas con LL-HLS y consulta de un evento con PNG y clip. [Preparación del laboratorio](deployment/rtsp-lab/README.md#recorrido-de-demostración). |
 
 <details>
-<summary>Fuentes, Monitoreo y pantalla de vigilancia</summary>
+<summary>Ver extracto de análisis de archivo · grabación real de Önal y Dandıl</summary>
 
-![Inventario de fuentes y accesos a cada cámara](assets/demo/current/fuentes.jpg)
-![Monitoreo con tres señales de laboratorio](assets/demo/current/monitoreo.jpg)
-![Pantalla de vigilancia a 1080p, con una distancia normalizada visible](assets/demo/current/vigilancia.jpg)
+![Extracto anotado de una grabación industrial con una persona, un montacargas y una distancia en unidades normalizadas](assets/demo/current/analisis-extracto.webp)
+
+Salida del análisis de `7_te6`. El azul delimita la zona y la distancia `norm.` se calcula en coordenadas de imagen. [Önal y Dandıl, Mendeley Data V1, CC BY 4.0](https://data.mendeley.com/datasets/xjmtb22pff/1?download=1).
 
 </details>
 
 <details>
-<summary>Análisis de archivo y revisión de evidencia</summary>
+<summary>Ver extracto de evidencia RTSP · grabación de laboratorio de NVIDIA SmartSpaces</summary>
 
-![Análisis completo de una grabación real y su selección de perfiles](assets/demo/current/analisis.jpg)
-![Historial de eventos filtrable y paginado](assets/demo/current/eventos.jpg)
-![Expediente y fotograma de evidencia de ingreso observado en zona](assets/demo/current/expediente.jpg)
+![Clip del expediente generado en el laboratorio RTSP con una zona de acceso y una pareja persona-montacargas observada](assets/demo/current/rtsp-extracto.webp)
+
+Extracto del clip de un evento de Cámara 01, emitida en el laboratorio a partir de Warehouse 026, cámara 0002. [NVIDIA PhysicalAI SmartSpaces, CC BY 4.0](https://huggingface.co/datasets/nvidia/PhysicalAI-SmartSpaces).
 
 </details>
 
 <details>
-<summary>Control de cámaras, zonas y calibración</summary>
+<summary>Ver capturas de Análisis, Monitoreo, zonas, reglas, expediente e indicadores</summary>
 
-![Control de cámaras con la opción Cargar listas de demostración](assets/demo/current/playlists.jpg)
-![Captura ArUco, zonas y reglas de una grabación sin escala física](assets/demo/current/calibracion.jpg)
+**Análisis de grabación real**
+
+![Selector de perfiles y resultado anotado con cajas y distancia normalizada](assets/demo/current/analisis.jpg)
+
+**Monitoreo de laboratorio**
+
+![Mosaico de tres emisiones de laboratorio con capas de detección y distancia](assets/demo/current/monitoreo.jpg)
+
+**Zona de Simulación C y configuración de reglas**
+
+![Editor de una zona dibujada sobre un fotograma sintético](docs/demostracion/zona.jpg)
+![Editor de plantillas de reglas operacionales](docs/cierre-academico/capturas/07-reglas.jpg)
+
+**Expediente e indicadores**
+
+![Expediente de ingreso a zona con fotograma anotado y pestaña de clip](assets/demo/current/expediente.jpg)
+![Indicadores con filtros, frecuencia y recurrencia basados en registros](docs/cierre-academico/capturas/08-indicadores.jpg)
 
 </details>
 
-Grabaciones en las capturas de demostración. [Önal y Dandıl, CC BY 4.0](https://data.mendeley.com/datasets/xjmtb22pff/1) ·
-[NVIDIA PhysicalAI SmartSpaces, CC BY 4.0](https://huggingface.co/datasets/nvidia/PhysicalAI-SmartSpaces).
+Las capturas proceden de Edge en la instancia local o QA. Los conteos corresponden al corte de cada captura. Las grabaciones de las simulaciones A/B/C son sintéticas; las grabaciones industriales del catálogo tienen procedencia independiente. [Créditos y modificaciones del material visual](THIRD_PARTY_NOTICES.md#material-visual-de-la-demostración-actual).
 
-## Arquitectura
+## Qué incluye
 
-- **Frontend:** Next.js, React y TypeScript. Sesiones y permisos verificados
-  por Django, con la API y los medios protegidos a través del mismo origen.
-- **Motor:** UNIFIED V7 con ONNX Runtime CUDA para grabaciones reales y RTSP,
-  y LEGACY_DUAL (YOLO11m PERSON y FORKLIFT especialista) para las simulaciones.
-  Ambos perfiles se integran con ByteTrack.
-- **Monitoreo:** FFmpeg emite el catálogo autorizado por RTSP. MediaMTX
-  distribuye LL-HLS. Cada ejecución tiene su propio contexto temporal, reglas
-  y calibración. El reproductor sincroniza las observaciones con la emisión.
-- **Persistencia:** Django publica en PostgreSQL el evento y su snapshot.
-  Volúmenes conservan PNG y clips protegidos. OpenCV y ArUco asisten la
-  calibración de un plano conocido.
+- **Detección y seguimiento** de personas y equipos con identificadores temporales por ejecución. Variables de posición, duración, movimiento y distancia. El asistente admite referencias manuales y ArUco para calibrar un plano del suelo.
+- **Zonas y reglas versionadas** por fuente, para permanencia, proximidad, ingreso observado y coexistencia. El evento conserva la configuración efectiva y observaciones de su ejecución.
+- **Expedientes** con PNG y clip cuando están disponibles. El historial paginado y los indicadores se consultan en PostgreSQL y pueden filtrarse por período, tipo y procedencia.
+- **Fuentes, cámaras y acceso** con catálogo autorizado, playlists de laboratorio y sesiones de usuario. Django aplica permisos de administrador, responsable de seguridad y visualizador. [Permisos y recuperación](docs/cierre-academico/10-seguridad-y-persistencia.md).
 
-[Diseño arquitectónico y ADR](docs/architecture/README.md).
+## Arquitectura implementada
 
-## Ejecución local
+| Componente | Papel |
+| --- | --- |
+| **Next.js, React, TypeScript** | Interfaz, reproductor y proxy de mismo origen para API y medios protegidos. |
+| **Django REST y PostgreSQL** | Identidad, permisos, sesiones, configuración y eventos. Los PNG y clips se guardan en un volumen privado. |
+| **Motor Python, OpenCV, ByteTrack** | Decodifica, ejecuta inferencia y tracking, evalúa geometría y reglas, y publica los eventos. El candidato usa **UNIFIED V7 con ONNX Runtime CUDA** para grabaciones reales y RTSP, y **LEGACY_DUAL con PyTorch** para simulaciones. |
+| **FFmpeg y MediaMTX** | Emiten videos del catálogo por RTSP y distribuyen LL-HLS. El navegador alinea las observaciones del Motor con la emisión y el fotograma presentado. |
+
+[Arquitectura implementada y diagramas](docs/cierre-academico/03-arquitectura-final.md) · [Arquitectura conceptual y ADR históricos](docs/architecture/README.md).
+
+## Instalar y ejecutar
+
+El estado funcional de referencia es [`ef281a3`](https://github.com/DPBascur/Operix/commit/ef281a32c7fbc9c4379a19e5ed8adc0165b08b7d). Para una instalación nueva, usa Docker con Compose. En Windows, la ruta validada con GPU usa Docker Desktop, WSL2 y un controlador NVIDIA compatible con CUDA 13. La RTX 3070 de 8 GiB y el Ryzen 5 5500 son el equipo medido.
 
 ```powershell
 git clone https://github.com/DPBascur/Operix.git
 cd Operix
 git switch dev
+Copy-Item .env.docker.example .env
+# Editar .env con una contraseña de PostgreSQL y una DJANGO_SECRET_KEY propias.
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose exec backend python manage.py createsuperuser
 ```
 
-`dev` contiene el candidato actual; `main` se promoverá después del gate final.
-`v0.1.0` conserva el hito histórico del pipeline base. **v0.2.0 está en preparación**,
-sin tag ni Release publicados por esta campaña.
+Abre [Operix local](http://127.0.0.1:13000) e inicia sesión. El Compose base permite verificar infraestructura y acceso sin reservar GPU. Para ejecutar análisis desde la web se requiere la sobrecapa GPU y los pesos autorizados fuera de Git. LEGACY_DUAL necesita los checkpoints PERSON y FORKLIFT; V7 requiere además su conjunto de artefactos ONNX verificados. Se montan en solo lectura.
 
-| Guía | Preparación |
+- [Docker, GPU, pesos y comprobaciones](deployment/docker/README.md).
+- [RTSP, catálogo, sobrecapas y retorno a LEGACY_DUAL](deployment/rtsp-lab/README.md).
+- [Ejecución nativa del Motor](engine/README.md#entorno-local), [Backend](backend/README.md#requisitos-y-configuración) y [Frontend](frontend/README.md#instalación-y-ejecución).
+
+PostgreSQL, los medios y las configuraciones persistentes se respaldan juntos. Las sesiones de análisis de archivo son temporales. Conserva los volúmenes de una instalación existente. El acceso remoto de demostración usa una red privada y el mismo origen web, con autenticación y permisos; PostgreSQL y MediaMTX quedan fuera de la exposición remota. [Despliegue y seguridad](deployment/docker/README.md).
+
+## Evidencia y límites del candidato
+
+| Tipo de validación | Resultado |
 | --- | --- |
-| [Motor](engine/README.md#entorno-local) | Python 3.12, entorno Windows/CUDA o instalación CPU, pesos y scripts |
-| [Backend](backend/README.md#requisitos-y-configuración) | PostgreSQL, entorno local, migraciones y API |
-| [Frontend](frontend/README.md#instalación-y-ejecución) | Node 24.2.0, pnpm 11.28.2 y URL de la API |
-| [Laboratorio RTSP](deployment/rtsp-lab/README.md) | Catálogo autorizado, playlists, recuperación y fallback |
+| **Funcional** | Motor **613 aprobadas** en Windows y una prueba POSIX aprobada al repetirla en Linux. Backend **266 aprobadas** al combinar la suite PostgreSQL y los cuatro casos recuperados de integración. Frontend **118 aprobadas**, además de lint, TypeScript, build y recorridos en Edge. Quedan dos integraciones optativas con muestras OP-18 y OP-35. [Pruebas, omisiones y reproducción](docs/cierre-academico/06-resultados-funcionales.md). |
+| **CUDA y persistencia** | Archivo de demostración: **301 fotogramas y 5 expedientes con PNG y clip** en QA. Se verificaron expedientes nuevos por RTSP, restauración de PostgreSQL y conservación de medios históricos mediante hashes. [Validación funcional](docs/cierre-academico/06-resultados-funcionales.md) · [Respaldo y recuperación](docs/cierre-academico/10-seguridad-y-persistencia.md). |
+| **Rendimiento de laboratorio** | Corrida de 30 min, tres fuentes grabadas de 540p a 15 FPS. Medianas de análisis activo **12 / 12 / 10,2 FPS** por cámara. El p95 local típico fue **53,27 / 51,69 / 47,37 ms**, de llegada al worker a resultado. La presentación LL-HLS, los descartes y las transiciones se midieron por separado. [Método y resultados](docs/cierre-academico/09-resultados-rendimiento.md). |
+| **Percepción y validación contextual** | La detección depende de la escala, el encuadre y la oclusión. Se conocen omisiones y falsos positivos sobre maquinaria fija; PALLET_JACK es experimental. La revisión profesional programada para el **1 de diciembre de 2026** y la validación en terreno están pendientes. [Evaluación por muestra](docs/cierre-academico/07-resultados-reconocimiento.md) · [Límites](docs/cierre-academico/14-limitaciones-y-trabajo-futuro.md). |
 
-Crear los entornos de cada guía y cargar las variables locales del Backend antes
-de migrar/iniciar. Frontend usa `NEXT_PUBLIC_DATA_SOURCE=api`. Los pesos y archivos ONNX
-verificados permanecen fuera de Git y no se descargan al arrancar.
-El worker web requiere CUDA; instalar el Motor en CPU no habilita esa ruta.
-El acceso requiere una cuenta de Django. Consulta [cómo crear cuentas, asignar roles y configurar el proxy](backend/README.md#acceso-y-despliegue).
+`norm.` representa distancia de imagen. Los metros aproximados requieren una calibración física válida. Las cajas interpoladas sirven para visualización; las reglas usan observaciones del Motor. Los indicadores cuentan condiciones registradas. Los resultados de laboratorio tienen el alcance del equipo, la configuración y las fuentes ensayadas.
 
-Para una demo privada desde otro equipo conectado por Tailscale, ejecutar
-`.\scripts\start-demo.ps1` en Windows. La [guía del frontend](frontend/README.md#demo-privada-desde-otro-equipo-por-tailscale-windows-con-gpu)
-documenta el arranque nativo, acceso por el mismo origen y Firewall acotado.
+## Documentación y licencias
 
-El lock Windows/CUDA fija Ultralytics 8.4.146 para las evidencias correspondientes.
-Una instalación genérica no fijada puede resolver otra versión compatible;
-las pruebas CPU históricas no cambian los resultados del entorno fijado.
+[Producto](PRODUCT.md) · [Diseño](DESIGN.md) · [Notas de versión](RELEASE_NOTES.md) · [Cierre académico](docs/cierre-academico/00-indice-evidencias.md) · [Evidencia técnica e hitos](engine/evidence/README.md) · [PoC v0.1.0](assets/demo/README.md).
 
-## Docker local y GPU
+Código de Operix bajo **AGPL-3.0-or-later**. Los materiales de terceros mantienen sus licencias: **CC BY 4.0** para los dos extractos actuales y **OpenMDW-1.1** para el material sintético NVIDIA del PoC. [Licencia](LICENSE) · [Atribuciones](THIRD_PARTY_NOTICES.md) · [Aviso del material sintético](third_party/nvidia-warehouse-dataset/NOTICE.md).
 
-Docker Compose ofrece PostgreSQL, Backend/worker y Frontend como alternativa al
-modo nativo. GPU NVIDIA en Windows requiere Docker Desktop/WSL2 y driver compatible.
-
-```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.docker.example .env }
-# Configurar secretos propios y rutas individuales de pesos en .env.
-docker compose up -d --build
-# Para análisis con GPU:
-docker compose -f compose.yaml -f compose.gpu.yaml up -d --build
-```
-
-[Guía Docker](deployment/docker/README.md): pesos/input read-only, puertos loopback
-y volúmenes propios. Los modelos no se incluyen en la imagen. La configuración CPU
-levanta la infraestructura; no convierte el worker CUDA en un worker de inferencia CPU.
-Para reproducir el perfil activo en la instancia de demostración, consulta la
-[configuración RTSP y GPU](deployment/rtsp-lab/README.md) y su
-[procedimiento de recuperación a LEGACY_DUAL](deployment/rtsp-lab/README.md#recuperar-legacy_dual).
-PostgreSQL conserva eventos, configuraciones y snapshots. Los volúmenes conservan PNG y clips. Las sesiones de análisis de archivo son temporales.
-Para acceso remoto privado desde Windows, publica exclusivamente el frontend en
-la interfaz Tailscale, con el puerto y la dirección del equipo cliente limitados
-en el firewall. Añade el origen HTTP exacto a `CSRF_TRUSTED_ORIGINS` e inicia sesión
-en Operix. Los servicios internos permanecen en loopback o en la red de Compose.
-**`docker compose down -v` elimina los volúmenes y sus datos.**
-
-## Estado y límites
-
-En una prueba de laboratorio con RTX 3070 y Ryzen 5 5500, las tres señales
-de 540p se reprodujeron a 15 FPS por cámara sin descartes en tres ventanas
-de 4 s de Edge a 1920 × 1080. En la corrida separada de aceptación del
-puerto 13000, la mediana del Motor fue 12 FPS por cámara y el p95 local
-de llegada del fotograma a resultado se situó entre 45 y 97 ms en las
-muestras activas. Esta medición local excluye la distribución LL-HLS y la
-presentación en el navegador.
-
-- PERSON y FORKLIFT pueden omitirse o confundirse según el encuadre, el tamaño
-  y la oclusión. PALLET_JACK se visualiza como clasificación experimental.
-  Önal 7_tr21 queda en el catálogo para evaluación. En esa grabación se
-  omitió una condición de proximidad entre repeticiones y se observó una
-  detección FORKLIFT sobre maquinaria fija. En Warehouse 027 C05 todavía
-  aparecen falsos positivos breves de FORKLIFT. Comprueba los
-  objetos en el PNG y el clip. El seguimiento usa identificadores temporales
-  por ejecución.
-- `norm.` indica una distancia en espacio de imagen. Los metros aproximados
-  requieren calibración física válida para la cámara y el plano. La
-  comprobación geométrica controlada queda separada de la exactitud en terreno.
-- Las cajas interpoladas son posiciones visuales estimadas. Las reglas
-  espaciales se evalúan con observaciones válidas y revisiones de la fuente.
-- Las repeticiones de laboratorio producen ejecuciones distintas. Los
-  filtros de procedencia separan esos registros del resumen general.
-- El rendimiento depende del equipo, resolución, cadencia y cantidad de
-  trabajadores. La demostración verifica el recorrido funcional en condiciones
-  de laboratorio y la validación operacional continúa pendiente.
-
-<details>
-<summary>PoC histórico v0.1.0 — entradas y resultado OP-34/60/61</summary>
-
-Se conservan como antecedentes; el resultado siguiente usa el pipeline histórico
-PERSON de YOLO11n y no representa la demo dual actual.
-
-**Entrada persona–montacargas (OP-34)**
-
-https://github.com/user-attachments/assets/93648968-ae9e-4c66-aef2-c04be7ff2bae
-
-**Entrada warehouse fire (OP-35/60/61)**
-
-https://github.com/user-attachments/assets/82707306-f3de-40d4-b8fd-fb3f3c292fee
-
-**Resultado anotado histórico (OP-60/61)**
-
-https://github.com/user-attachments/assets/1271a029-4057-421e-a13b-72baf02d08e0
-
-[Archivos originales y guía histórica](assets/demo/README.md) ·
-[Evidencia del PoC](engine/evidence/OP-61-poc.md)
-
-</details>
-
-## Documentación y licencia
-
-- [Notas candidatas de v0.2.0](RELEASE_NOTES.md).
-- [Paquete técnico de cierre académico](docs/cierre-academico/00-indice-evidencias.md).
-- [Índice de evidencia](engine/evidence/README.md), [auditoría vigente](engine/evidence/ETAPA4-TECHNICAL-AUDIT.md)
-  y [matriz de validación](engine/evidence/ETAPA3-VALIDATION-MATRIX.md).
-- [Arquitectura v1.0](docs/architecture/README.md) y [demo histórica](assets/demo/README.md).
-
-Código propio: **AGPL-3.0-or-later**, copyright Daniel Felipe Peña Bascur; ver
-[LICENSE](LICENSE). Los materiales de terceros conservan sus condiciones y no se
-relicencian como código Operix: [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) y
-[NOTICE NVIDIA/OpenMDW-1.1](third_party/nvidia-warehouse-dataset/NOTICE.md).
-Pesos, datasets, holdouts y salidas crudas permanecen fuera del repositorio;
-solo se incluyen las excepciones de demo revisadas.
+**v0.2.0 sigue como candidato en `dev`.** La promoción a `main`, el tag y la release final quedan pendientes de autorización tras la revisión profesional.
