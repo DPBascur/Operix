@@ -1,0 +1,17 @@
+{
+  "backlog": {
+    "version": "0.15",
+    "sha256": "75be806aa7e92fad27d81eb605956e58c252e92659678f5324512ad0554e13be",
+    "hojas": [
+      "Backlog General",
+      "Trazabilidad"
+    ]
+  },
+  "resultados_previos": {
+    "vidal": "industrial-data-recovery/vidal-comparison.json",
+    "v8": "operix-recognition-gate/v8-evaluation.json",
+    "diagnostico_perfiles": "operix-recognition-gate/profiles-temporal/summary.json",
+    "replay": "operix-maximum-perf/continuity-replay-final-20261122-023046/report.json"
+  },
+  "separacion": "Los conjuntos y modos de inferencia se analizan por separado. La cobertura por cuadro no es recall."
+}

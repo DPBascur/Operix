@@ -1,0 +1,64 @@
+{
+  "profiles": [
+    {
+      "suite": "simulation",
+      "profile": "A",
+      "source": "warehouse_fire_ceiling04.mp4",
+      "http": 206,
+      "type": "video/mp4"
+    },
+    {
+      "suite": "simulation",
+      "profile": "B",
+      "source": "forklift_human_nearmiss_ceiling00.mp4",
+      "http": 206,
+      "type": "video/mp4"
+    },
+    {
+      "suite": "simulation",
+      "profile": "C",
+      "source": "warehouse_box_pickup.mp4",
+      "http": 206,
+      "type": "video/mp4"
+    },
+    {
+      "suite": "real",
+      "profile": "A",
+      "source": "Onal-Dandil-7_te6-operix.mp4",
+      "http": 206,
+      "type": "video/mp4"
+    },
+    {
+      "suite": "real",
+      "profile": "B",
+      "source": "Onal-Dandil-7_tr21.mp4",
+      "http": 206,
+      "type": "video/mp4"
+    },
+    {
+      "suite": "real",
+      "profile": "C",
+      "source": "NVIDIA-W026-C00-540p15.mp4",
+      "http": 206,
+      "type": "video/mp4"
+    }
+  ],
+  "unauthorized": {
+    "/events/": 401,
+    "/analysis/profiles/": 401,
+    "/events/frequencies/": 401,
+    "/analysis/rule-templates/": 401,
+    "/analysis/cameras/lab-cam-01/live/index.m3u8": 401,
+    "/analysis/cameras/lab-cam-01/live/observations/": 401
+  },
+  "png": {
+    "http": 200,
+    "type": "image/png",
+    "anonymous": 401
+  },
+  "clip": {
+    "http": 206,
+    "type": "video/mp4",
+    "anonymous": 401
+  }
+}

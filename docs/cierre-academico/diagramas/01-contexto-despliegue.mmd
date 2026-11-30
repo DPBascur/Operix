@@ -1,0 +1,22 @@
+flowchart LR
+    n00["Mac autorizado<br/>Red privada cifrada"]
+    n01["Windows<br/>Firewall y relay TCP<br/>13000 → loopback"]
+    n00 --> n01
+    n02["Next.js<br/>Interfaz y proxy<br/>de mismo origen"]
+    n01 --> n02
+    n03["Django REST<br/>Sesión, CSRF y roles"]
+    n02 --> n03
+    n04["PostgreSQL<br/>Eventos y revisiones"]
+    n03 --> n04
+    n10["Fuentes autorizadas<br/>Archivo y catálogo<br/>montado solo lectura"]
+    n11["FFmpeg<br/>Publicador RTSP"]
+    n10 --> n11
+    n12["MediaMTX<br/>RTSP y LL-HLS<br/>solo red interna"]
+    n11 --> n12
+    n13["Worker por cámara<br/>Motor y GPU NVIDIA"]
+    n12 --> n13
+    n14["Volumen privado<br/>PNG, MP4 y metadatos"]
+    n13 --> n14
+    n20["Administrador<br/>Gestiona cuentas<br/>y cámaras"]
+    n21["Resp. seguridad<br/>Analiza y revisa<br/>eventos y reglas"]
+    n22["Visualizador<br/>Cámaras autorizadas<br/>e indicadores compartidos"]

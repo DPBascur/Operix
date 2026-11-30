@@ -1,0 +1,9 @@
+﻿procedencia,tipo,expedientes,con_png,con_clip,sin_ambos
+demo,person_forklift_proximity,12,12,11,0
+demo,zone_dwell,34,34,34,0
+demo,zone_entry,4,4,4,0
+lab,person_forklift_proximity,983,106,431,552
+lab,zone_dwell,320,320,320,0
+lab,zone_entry,3277,346,1427,1850
+manual,person_forklift_proximity,1,1,1,0
+manual,zone_dwell,6,6,6,0

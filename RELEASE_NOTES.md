@@ -2,8 +2,9 @@
 
 ## v0.2.0 — Candidato para demostración académica
 
-La instancia local de demostración usa **UNIFIED V7** con ONNX Runtime CUDA y
-ByteTrack. **LEGACY_DUAL** conserva los detectores separados como respaldo.
+La instancia local de demostración usa **UNIFIED V7** con ONNX Runtime CUDA
+para grabaciones reales y monitoreo. **LEGACY_DUAL** analiza las simulaciones
+y sigue disponible para recuperación. Ambos perfiles utilizan ByteTrack.
 Consulta la [instalación y arquitectura vigentes](README.md) y el
 [procedimiento de recuperación](deployment/rtsp-lab/README.md#recuperar-legacy_dual).
 

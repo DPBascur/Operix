@@ -1,0 +1,58 @@
+{
+  "reference": {
+    "epochs": {
+      "initial": 1,
+      "queue_gap": 2
+    },
+    "tracking_resets": 3,
+    "correct_events": 4,
+    "missed_observable_events": [],
+    "false_events": [],
+    "frames": 22,
+    "drops": {
+      "queue_drop": 4
+    }
+  },
+  "candidate": {
+    "epochs": {
+      "initial": 1,
+      "queue_gap": 2
+    },
+    "tracking_resets": 2,
+    "correct_events": 4,
+    "missed_observable_events": [],
+    "false_events": [],
+    "frames": 22,
+    "drops": {
+      "queue_drop": 4
+    }
+  },
+  "observables": [
+    [
+      "dwell",
+      5
+    ],
+    [
+      "dwell",
+      14
+    ],
+    [
+      "dwell",
+      22
+    ],
+    [
+      "entry",
+      20
+    ]
+  ],
+  "no_observables": [
+    [
+      "dwell",
+      2
+    ],
+    [
+      "entry",
+      9
+    ]
+  ]
+}

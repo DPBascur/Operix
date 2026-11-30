@@ -36,3 +36,5 @@ emisión RTSP del laboratorio. MediaMTX distribuye LL-HLS y el navegador
 sincroniza los overlays con marcas de emisión. Consulta el
 [estado de la implementación](../../README.md) y las
 [guías de despliegue y recuperación](../../deployment/rtsp-lab/README.md).
+Los [flujos y diagramas del candidato académico](../cierre-academico/03-arquitectura-final.md)
+describen la implementación que opera después de la línea base v1.0.

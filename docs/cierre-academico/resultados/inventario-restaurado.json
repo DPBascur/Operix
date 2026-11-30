@@ -1,0 +1,41 @@
+{
+  "events": 4637,
+  "png": 829,
+  "clips": 2234,
+  "png_unattached": 3808,
+  "png_missing_on_disk": 0,
+  "verified": 3063,
+  "orphan_file_candidates": 0,
+  "protected_demo_present": true,
+  "sha": "0202bbae0ae7acaa7b95ab2e09d9bcd411cfd5cb",
+  "created_at": "2026-11-29T22:21:17-03:00",
+  "revisions": 10,
+  "source_counts": {
+    "demo": 50,
+    "lab": 4580,
+    "manual": 7
+  },
+  "potential_exact_duplicates": 0,
+  "records_without_comparable_exact_identity": 0,
+  "baseline_hashes": {
+    "863": {
+      "ids": 863,
+      "png_originales": 829,
+      "clip_originales": 861,
+      "png_coincidentes": 829,
+      "clip_coincidentes": 861
+    },
+    "406": {
+      "ids": 406,
+      "png_originales": 406,
+      "clip_originales": 405,
+      "png_coincidentes": 406,
+      "clip_coincidentes": 405
+    }
+  },
+  "simulation": {
+    "action": "filtrar laboratorio",
+    "events_if_excluded": 57,
+    "database_deleted": 0
+  }
+}

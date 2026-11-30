@@ -1,0 +1,37 @@
+{
+  "fecha": "2026-11-29",
+  "entorno": "Docker QA, Edge",
+  "version": "0202bba",
+  "perfil": "simulation/C",
+  "video": "warehouse_box_pickup.mp4",
+  "vertices": [
+    [
+      0.2,
+      0.37
+    ],
+    [
+      0.62,
+      0.37
+    ],
+    [
+      0.95,
+      0.94
+    ],
+    [
+      0.06,
+      0.94
+    ]
+  ],
+  "cuadros": 418,
+  "regla": "Permanencia en zona — Demostración académica",
+  "tipo": "zone_dwell",
+  "revision_inicial": 1,
+  "duracion_inicial_s": 2,
+  "revision_repetida": 2,
+  "duracion_repetida_s": 2.2,
+  "evidencia_png_y_clip_reproducido": true,
+  "indicadores_actualizados_sin_recarga": true,
+  "segundos_video_primer_evento": "2.000",
+  "eventos_primera_ejecucion": 1,
+  "eventos_segunda_ejecucion": 1
+}

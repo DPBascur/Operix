@@ -1,0 +1,414 @@
+{
+  "date": "2026-11-10",
+  "scope": "Pruebas históricas controladas con simulaciones NVIDIA y referencias sintéticas, no terreno.",
+  "cases": [
+    {
+      "case": "scenario-A",
+      "source": "warehouse_fire_ceiling04.mp4",
+      "frames": 277,
+      "configuration": [
+        {
+          "rule_id": "qa_any_motion",
+          "version": 1,
+          "enabled": true,
+          "parameters": {
+            "zone_id": "area_transito_demo",
+            "person_class": "person",
+            "forklift_class": "forklift",
+            "max_distance": 0.5,
+            "minimum_duration_seconds": 0.5,
+            "kind": "person_forklift_proximity",
+            "motion_condition": "any"
+          }
+        },
+        {
+          "rule_id": "qa_moving",
+          "version": 1,
+          "enabled": true,
+          "parameters": {
+            "zone_id": "area_transito_demo",
+            "person_class": "person",
+            "forklift_class": "forklift",
+            "max_distance": 0.5,
+            "minimum_duration_seconds": 0.5,
+            "kind": "person_forklift_proximity",
+            "motion_condition": "moving"
+          }
+        },
+        {
+          "rule_id": "qa_metric",
+          "version": 1,
+          "enabled": true,
+          "parameters": {
+            "zone_id": "area_transito_demo",
+            "person_class": "person",
+            "forklift_class": "forklift",
+            "max_distance": 5.0,
+            "minimum_duration_seconds": 0.5,
+            "kind": "person_forklift_proximity",
+            "distance_unit": "m"
+          }
+        },
+        {
+          "rule_id": "qa_entry",
+          "version": 1,
+          "enabled": true,
+          "parameters": {
+            "kind": "zone_entry",
+            "zone_id": "area_transito_demo",
+            "class_name": "person",
+            "min_duration_s": 0
+          }
+        }
+      ],
+      "observed": [
+        {
+          "rule": "qa_entry",
+          "frame": 213
+        }
+      ]
+    },
+    {
+      "case": "scenario-B",
+      "source": "forklift_human_nearmiss_ceiling00.mp4",
+      "frames": 300,
+      "configuration": [
+        {
+          "rule_id": "qa_any_motion",
+          "version": 1,
+          "enabled": true,
+          "parameters": {
+            "zone_id": "pasillo_persona_demo",
+            "person_class": "person",
+            "forklift_class": "forklift",
+            "max_distance": 0.5,
+            "minimum_duration_seconds": 0.5,
+            "kind": "person_forklift_proximity",
+            "motion_condition": "any"
+          }
+        },
+        {
+          "rule_id": "qa_moving",
+          "version": 1,
+          "enabled": true,
+          "parameters": {
+            "zone_id": "pasillo_persona_demo",
+            "person_class": "person",
+            "forklift_class": "forklift",
+            "max_distance": 0.5,
+            "minimum_duration_seconds": 0.5,
+            "kind": "person_forklift_proximity",
+            "motion_condition": "moving"
+          }
+        },
+        {
+          "rule_id": "qa_metric",
+          "version": 1,
+          "enabled": true,
+          "parameters": {
+            "zone_id": "pasillo_persona_demo",
+            "person_class": "person",
+            "forklift_class": "forklift",
+            "max_distance": 5.0,
+            "minimum_duration_seconds": 0.5,
+            "kind": "person_forklift_proximity",
+            "distance_unit": "m"
+          }
+        },
+        {
+          "rule_id": "qa_entry",
+          "version": 1,
+          "enabled": true,
+          "parameters": {
+            "kind": "zone_entry",
+            "zone_id": "pasillo_persona_demo",
+            "class_name": "person",
+            "min_duration_s": 0
+          }
+        }
+      ],
+      "observed": [
+        {
+          "rule": "qa_moving",
+          "frame": 199
+        },
+        {
+          "rule": "qa_metric",
+          "frame": 197
+        },
+        {
+          "rule": "qa_any_motion",
+          "frame": 197
+        }
+      ]
+    },
+    {
+      "case": "e2e-textured-stable",
+      "frames": 300,
+      "framing": {
+        "method": "first_frame_orb_affine_v1",
+        "state": "VALID",
+        "reason": "reference_match",
+        "sample_frame": 296,
+        "displacement": 4.5550249555725595e-05,
+        "inliers": 250,
+        "first_suspended_frame": null,
+        "invalidated_frame": null
+      },
+      "observed": [
+        {
+          "rule": "qa_moving",
+          "frame": 199
+        },
+        {
+          "rule": "qa_metric",
+          "frame": 197
+        },
+        {
+          "rule": "qa_any_motion",
+          "frame": 197
+        }
+      ]
+    },
+    {
+      "case": "e2e-textured-shifted",
+      "frames": 300,
+      "framing": {
+        "method": "first_frame_orb_affine_v1",
+        "state": "INVALID",
+        "reason": "sustained_reference_displacement",
+        "sample_frame": 168,
+        "displacement": 0.04373874783784316,
+        "inliers": 210,
+        "first_suspended_frame": 152,
+        "invalidated_frame": 168
+      },
+      "observed": []
+    },
+    {
+      "case": "e2e-low-texture-stable",
+      "frames": 300,
+      "framing": {
+        "method": "first_frame_orb_affine_v1",
+        "state": "UNAVAILABLE",
+        "reason": "insufficient_static_matches",
+        "sample_frame": 296,
+        "displacement": null,
+        "inliers": 0,
+        "first_suspended_frame": 8,
+        "invalidated_frame": null
+      },
+      "observed": []
+    }
+  ],
+  "demo_configurations": {
+    "proximity": {
+      "media_id": "nvidia-w026-c02",
+      "source_sha256": "f7828cdbd001f3f8aa62e369f9b20e49611623a4a32f04fb5b94a09ba4112d7f",
+      "zone": {
+        "zone_id": "frame",
+        "name": "Acceso al pasillo · demostración",
+        "purpose": "observation",
+        "polygon": [
+          [
+            0.31,
+            0.39
+          ],
+          [
+            0.536,
+            0.38
+          ],
+          [
+            0.536,
+            0.486
+          ],
+          [
+            0.765,
+            0.54
+          ],
+          [
+            0.78,
+            0.72
+          ],
+          [
+            0.548,
+            0.72
+          ],
+          [
+            0.544,
+            0.555
+          ],
+          [
+            0.31,
+            0.525
+          ]
+        ]
+      },
+      "rule": {
+        "rule_id": "recording_demo_proximity",
+        "enabled": true,
+        "version": 3,
+        "parameters": {
+          "kind": "person_forklift_proximity",
+          "zone_id": "frame",
+          "max_distance": 0.22,
+          "minimum_duration_seconds": 0.6,
+          "distance_unit": "normalized"
+        }
+      }
+    },
+    "entry": {
+      "media_id": "nvidia-w027-c05",
+      "source_sha256": "d66fc95ec271064be526c0d02968d875457c9d5e7d8d5fe9190cd3e1189c7e79",
+      "zone": {
+        "zone_id": "sector_paso",
+        "name": "Ingreso al pasillo · demostración",
+        "purpose": "restricted",
+        "polygon": [
+          [
+            0.38,
+            0.5
+          ],
+          [
+            0.654,
+            0.5
+          ],
+          [
+            0.68,
+            0.94
+          ],
+          [
+            0.284,
+            0.97
+          ]
+        ]
+      },
+      "rule": {
+        "rule_id": "recording_demo_entry",
+        "enabled": true,
+        "version": 2,
+        "parameters": {
+          "kind": "zone_entry",
+          "zone_id": "sector_paso",
+          "class_name": "person",
+          "min_duration_s": 0
+        }
+      }
+    },
+    "dwell": {
+      "media_id": "nvidia-w026-c00",
+      "source_sha256": "9c0c7da989a9c651a4c52288dfc4ac5389cce41d69ff4b5fb9d3dc5dc923bca6",
+      "zone": {
+        "zone_id": "frame",
+        "name": "Encuadre de observación",
+        "purpose": "observation",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "rule": {
+        "rule_id": "recording_demo_dwell",
+        "enabled": true,
+        "version": 1,
+        "parameters": {
+          "kind": "zone_dwell",
+          "zone_id": "frame",
+          "class_name": "person",
+          "min_duration_s": 2
+        }
+      }
+    },
+    "onal_entry": {
+      "media_id": "onal-7-tr21",
+      "source_sha256": "a373103474bde192774aefeb89142226b5ec4c829a34034620c343fb2422c79d",
+      "zone": {
+        "zone_id": "sector_paso",
+        "name": "Sector de paso · demostración",
+        "purpose": "restricted",
+        "polygon": [
+          [
+            0.45,
+            0.5
+          ],
+          [
+            0.98,
+            0.56
+          ],
+          [
+            0.98,
+            0.92
+          ],
+          [
+            0.45,
+            0.92
+          ]
+        ]
+      },
+      "rule": {
+        "rule_id": "recording_demo_entry",
+        "enabled": true,
+        "version": 1,
+        "parameters": {
+          "kind": "zone_entry",
+          "zone_id": "sector_paso",
+          "class_name": "person",
+          "min_duration_s": 0
+        }
+      }
+    },
+    "negative": {
+      "media_id": "nvidia-w027-c06",
+      "source_sha256": "e90ec39e10aa2593126274ddff6b2e8785cd368e34328bf9f0b14de36dcd9a7e",
+      "zone": {
+        "zone_id": "frame",
+        "name": "Encuadre de observación",
+        "purpose": "observation",
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "rule": {
+        "rule_id": "recording_demo_negative",
+        "enabled": true,
+        "version": 1,
+        "parameters": {
+          "kind": "person_forklift_proximity",
+          "zone_id": "frame",
+          "max_distance": 0.22,
+          "minimum_duration_seconds": 0.4,
+          "distance_unit": "normalized"
+        }
+      }
+    }
+  }
+}

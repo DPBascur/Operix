@@ -1,0 +1,26 @@
+flowchart LR
+    n00["Fuente / revisión<br/>Geometría, regla,<br/>versión y parámetros"]
+    n01["Snapshot<br/>Run y hashes<br/>de la configuración"]
+    n00 --> n01
+    n02["CameraRun<br/>Una ejecución activa<br/>por cámara"]
+    n01 --> n02
+    n03["Event<br/>Frame, regla y objetos;<br/>run en contrato"]
+    n02 --> n03
+    n04["Expediente<br/>Condición observada<br/>para revisión humana"]
+    n03 --> n04
+    n10["Event<br/>FileField PNG<br/>puede estar vacío"]
+    n11["Clip del evento<br/>Ruta por event ID<br/>y run ID"]
+    n10 --> n11
+    n12["Metadatos<br/>Ventana, fuente,<br/>marco y SHA-256"]
+    n11 --> n12
+    n13["Django<br/>Comprueba acceso<br/>y asociación"]
+    n12 --> n13
+    n14["Web<br/>Fotograma o clip"]
+    n13 --> n14
+    n20["PostgreSQL<br/>Dump consistente"]
+    n21["Volumen medios<br/>Inventario y hashes"]
+    n20 --> n21
+    n22["Copia aislada<br/>Restauración de DB<br/>y muestra de medios"]
+    n21 --> n22
+    n23["Cotejo<br/>Conteos y datos<br/>históricos comparables"]
+    n22 --> n23

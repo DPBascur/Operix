@@ -11,10 +11,11 @@ para determinar qué ocurrió.
 ## Demostración
 
 1. En [Operix local](http://127.0.0.1:13000), inicia sesión y abre **Análisis**.
-   **Grabaciones reales** ofrece proximidad (A), ingreso observado (B) y
-   observación logística sin regla inicial (C). **Simulaciones de prueba**
-   recupera los videos y las zonas originales A/B/C. También puedes cargar
-   un archivo. [Procedencia y resultados esperados](deployment/rtsp-lab/README.md#perfiles-de-análisis-con-grabaciones-reales).
+   **Grabaciones reales** muestra los tres perfiles configurados en la instalación.
+   **Simulaciones de prueba** recupera los videos y las zonas originales A/B/C.
+   También puedes cargar un archivo. Sigue la [demostración reproducible con
+   Simulación C](docs/demostracion-academica.md) o consulta la
+   [procedencia de los perfiles](deployment/rtsp-lab/README.md#perfiles-de-análisis-con-grabaciones-reales).
 2. En **Gestión → Control de cámaras**, con el laboratorio apagado, guarda
    las listas actuales. Pulsa **Cargar listas de demostración**, confirma el
    reemplazo de las tres listas y activa el laboratorio. La opción aparece
@@ -82,8 +83,9 @@ Grabaciones en las capturas de demostración. [Önal y Dandıl, CC BY 4.0](https
 
 - **Frontend:** Next.js, React y TypeScript. Sesiones y permisos verificados
   por Django, con la API y los medios protegidos a través del mismo origen.
-- **Motor:** YOLO11m UNIFIED V7 con ONNX Runtime CUDA y ByteTrack. El perfil
-  LEGACY_DUAL conserva YOLO11m PERSON y FORKLIFT especialista como alternativa.
+- **Motor:** UNIFIED V7 con ONNX Runtime CUDA para grabaciones reales y RTSP,
+  y LEGACY_DUAL (YOLO11m PERSON y FORKLIFT especialista) para las simulaciones.
+  Ambos perfiles se integran con ByteTrack.
 - **Monitoreo:** FFmpeg emite el catálogo autorizado por RTSP. MediaMTX
   distribuye LL-HLS. Cada ejecución tiene su propio contexto temporal, reglas
   y calibración. El reproductor sincroniza las observaciones con la emisión.
@@ -146,6 +148,10 @@ Para reproducir el perfil activo en la instancia de demostración, consulta la
 [configuración RTSP y GPU](deployment/rtsp-lab/README.md) y su
 [procedimiento de recuperación a LEGACY_DUAL](deployment/rtsp-lab/README.md#recuperar-legacy_dual).
 PostgreSQL conserva eventos, configuraciones y snapshots. Los volúmenes conservan PNG y clips. Las sesiones de análisis de archivo son temporales.
+Para acceso remoto privado desde Windows, publica exclusivamente el frontend en
+la interfaz Tailscale, con el puerto y la dirección del equipo cliente limitados
+en el firewall. Añade el origen HTTP exacto a `CSRF_TRUSTED_ORIGINS` e inicia sesión
+en Operix. Los servicios internos permanecen en loopback o en la red de Compose.
 **`docker compose down -v` elimina los volúmenes y sus datos.**
 
 ## Estado y límites
@@ -203,6 +209,7 @@ https://github.com/user-attachments/assets/1271a029-4057-421e-a13b-72baf02d08e0
 ## Documentación y licencia
 
 - [Notas candidatas de v0.2.0](RELEASE_NOTES.md).
+- [Paquete técnico de cierre académico](docs/cierre-academico/00-indice-evidencias.md).
 - [Índice de evidencia](engine/evidence/README.md), [auditoría vigente](engine/evidence/ETAPA4-TECHNICAL-AUDIT.md)
   y [matriz de validación](engine/evidence/ETAPA3-VALIDATION-MATRIX.md).
 - [Arquitectura v1.0](docs/architecture/README.md) y [demo histórica](assets/demo/README.md).

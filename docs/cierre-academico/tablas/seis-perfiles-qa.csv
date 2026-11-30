@@ -1,0 +1,7 @@
+﻿coleccion,perfil,fuente,detector,cuadros,detecciones_persona_ultimo_cuadro,detecciones_equipo_ultimo_cuadro,eventos_persistidos,fallos_persistencia,eventos_png_y_clip_http
+simulation,A,warehouse_fire_ceiling04.mp4,FORKLIFT_SPECIALIST_V2,277,1,1,3,0,3
+simulation,B,forklift_human_nearmiss_ceiling00.mp4,FORKLIFT_SPECIALIST_V2,300,1,1,1,0,1
+simulation,C,warehouse_box_pickup.mp4,FORKLIFT_SPECIALIST_V2,418,1,1,1,0,1
+real,A,Onal-Dandil-7_te6-operix.mp4,UNIFIED_V7_ONNX_CUDA,301,2,1,4,0,4
+real,B,Onal-Dandil-7_tr21.mp4,UNIFIED_V7_ONNX_CUDA,167,1,2,1,0,1
+real,C,NVIDIA-W026-C00-540p15.mp4,UNIFIED_V7_ONNX_CUDA,900,0,1,0,0,0

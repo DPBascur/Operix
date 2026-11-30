@@ -1,0 +1,217 @@
+{
+  "date": "2026-11-29",
+  "api_sample_wall_s": 1810.0,
+  "edge_wall_s": 1802.3601999999998,
+  "samples": 363,
+  "api_errors": 0,
+  "configured_playlists": {
+    "lab-cam-01": {
+      "repeat": true,
+      "media_ids": [
+        "nvidia-w026-c02"
+      ]
+    },
+    "lab-cam-02": {
+      "repeat": true,
+      "media_ids": [
+        "nvidia-w027-c05"
+      ]
+    },
+    "lab-cam-03": {
+      "repeat": true,
+      "media_ids": [
+        "onal-7-tr21"
+      ]
+    }
+  },
+  "cameras": [
+    {
+      "camera": "lab-cam-01",
+      "samples": 363,
+      "status": {
+        "analyzing": 330,
+        "switching": 17,
+        "reconnecting": 16
+      },
+      "fps_input_config": 15.0,
+      "fps_input_received_median": 15.0,
+      "fps_analyzed_median": 12.0,
+      "fps_visible_total_window": 13.6,
+      "frames_edge_presented": 24513,
+      "frames_edge_dropped": 65,
+      "edge_decoding_p95_ms": 199.9,
+      "edge_seekable_delta_p95_ms": 2733.34,
+      "max_gap_between_callbacks_ms": 19375.7,
+      "latency_p50_active_sample_median_ms": 29.6,
+      "latency_p95_active_sample_median_ms": 53.27,
+      "latency_p95_active_sample_max_ms": 443.94,
+      "event_registration_p95_active_samples_median_ms": 114.86,
+      "event_clip_p95_active_samples_median_ms": null,
+      "db_complete_runs": 28,
+      "runs_with_terminal_counters": 28,
+      "terminal_states": {
+        "stopped": 28
+      },
+      "transition_reasons": {
+        "media_eof": 28
+      },
+      "db_between_runs_pause_median_s": 1.18,
+      "db_between_runs_pause_p95_s": 1.94,
+      "decoded": 24434,
+      "frames_processed": 19374,
+      "frames_sampling_skipped": 4887,
+      "frames_dropped": 173,
+      "frames_inference_dropped": 0,
+      "frames_disconnect_dropped": 150,
+      "tracking_resets": 37,
+      "tracking_preserved_gaps": 7,
+      "events_published": 56,
+      "events_failed": 0,
+      "png_skipped_disk_limit": 56,
+      "clips_saved": 0,
+      "clips_disk_limit": 56,
+      "clips_failed": 0
+    },
+    {
+      "camera": "lab-cam-02",
+      "samples": 363,
+      "status": {
+        "analyzing": 331,
+        "switching": 15,
+        "reconnecting": 17
+      },
+      "fps_input_config": 15.0,
+      "fps_input_received_median": 15.0,
+      "fps_analyzed_median": 12.0,
+      "fps_visible_total_window": 13.56,
+      "frames_edge_presented": 24446,
+      "frames_edge_dropped": 24136,
+      "edge_decoding_p95_ms": 200,
+      "edge_seekable_delta_p95_ms": 2200.01,
+      "max_gap_between_callbacks_ms": 20545.8,
+      "latency_p50_active_sample_median_ms": 29.0,
+      "latency_p95_active_sample_median_ms": 51.69,
+      "latency_p95_active_sample_max_ms": 471.05,
+      "event_registration_p95_active_samples_median_ms": 82.17,
+      "event_clip_p95_active_samples_median_ms": null,
+      "db_complete_runs": 27,
+      "runs_with_terminal_counters": 27,
+      "terminal_states": {
+        "stopped": 27
+      },
+      "transition_reasons": {
+        "media_eof": 27
+      },
+      "db_between_runs_pause_median_s": 1.33,
+      "db_between_runs_pause_p95_s": 1.88,
+      "decoded": 23664,
+      "frames_processed": 18772,
+      "frames_sampling_skipped": 4734,
+      "frames_dropped": 158,
+      "frames_inference_dropped": 0,
+      "frames_disconnect_dropped": 147,
+      "tracking_resets": 33,
+      "tracking_preserved_gaps": 3,
+      "events_published": 27,
+      "events_failed": 0,
+      "png_skipped_disk_limit": 26,
+      "clips_saved": 0,
+      "clips_disk_limit": 26,
+      "clips_failed": 0
+    },
+    {
+      "camera": "lab-cam-03",
+      "samples": 363,
+      "status": {
+        "switching": 66,
+        "analyzing": 235,
+        "reconnecting": 62
+      },
+      "fps_input_config": 15.0,
+      "fps_input_received_median": 15.01,
+      "fps_analyzed_median": 10.2,
+      "fps_visible_total_window": 9.5,
+      "frames_edge_presented": 17116,
+      "frames_edge_dropped": 16224,
+      "edge_decoding_p95_ms": 199.9,
+      "edge_seekable_delta_p95_ms": 1600.01,
+      "max_gap_between_callbacks_ms": 20335.6,
+      "latency_p50_active_sample_median_ms": 30.44,
+      "latency_p95_active_sample_median_ms": 47.37,
+      "latency_p95_active_sample_max_ms": 569.35,
+      "event_registration_p95_active_samples_median_ms": 89.91,
+      "event_clip_p95_active_samples_median_ms": null,
+      "db_complete_runs": 129,
+      "runs_with_terminal_counters": 129,
+      "terminal_states": {
+        "stopped": 129
+      },
+      "transition_reasons": {
+        "media_eof": 129
+      },
+      "db_between_runs_pause_median_s": 1.23,
+      "db_between_runs_pause_p95_s": 1.73,
+      "decoded": 17993,
+      "frames_processed": 13809,
+      "frames_sampling_skipped": 3603,
+      "frames_dropped": 581,
+      "frames_inference_dropped": 0,
+      "frames_disconnect_dropped": 553,
+      "tracking_resets": 140,
+      "tracking_preserved_gaps": 13,
+      "events_published": 159,
+      "events_failed": 0,
+      "png_skipped_disk_limit": 159,
+      "clips_saved": 0,
+      "clips_disk_limit": 159,
+      "clips_failed": 0
+    }
+  ],
+  "resources": {
+    "samples": 61,
+    "gpu_pct_med": 37,
+    "gpu_pct_peak": 66,
+    "vram_mib_med": 2987,
+    "vram_mib_peak": 3247,
+    "gpu_temp_max_c": 66,
+    "docker": {
+      "operix-backend-1": {
+        "cpu_pct_sample_median": 213.19,
+        "cpu_pct_sample_max": 401.84,
+        "ram_mib_sample_median": 5407.74,
+        "ram_mib_sample_max": 5702.66
+      },
+      "operix-mediamtx-1": {
+        "cpu_pct_sample_median": 7.95,
+        "cpu_pct_sample_max": 24.85,
+        "ram_mib_sample_median": 61.2,
+        "ram_mib_sample_max": 70.09
+      },
+      "operix-frontend-1": {
+        "cpu_pct_sample_median": 7.07,
+        "cpu_pct_sample_max": 60.65,
+        "ram_mib_sample_median": 151.6,
+        "ram_mib_sample_max": 163.1
+      }
+    }
+  },
+  "events": [
+    {
+      "source__camera_id": "lab-cam-01",
+      "event_type": "person_forklift_proximity",
+      "count": 58
+    },
+    {
+      "source__camera_id": "lab-cam-02",
+      "event_type": "zone_entry",
+      "count": 29
+    },
+    {
+      "source__camera_id": "lab-cam-03",
+      "event_type": "zone_entry",
+      "count": 159
+    }
+  ],
+  "png": [],
+  "clips": {}
+}

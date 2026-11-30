@@ -1,0 +1,31 @@
+{
+  "filtro": {
+    "occurred_after": "2026-11-13T00:00:00Z",
+    "occurred_before": "2026-11-17T00:00:00Z",
+    "event_type": "zone_dwell",
+    "source_kind": "demo"
+  },
+  "postgres": 13,
+  "historial": 13,
+  "indicadores": {
+    "total": 13,
+    "timezone": "UTC",
+    "period": "day",
+    "by_period": [
+      {
+        "date": "2026-11-13",
+        "count": 8
+      },
+      {
+        "date": "2026-11-16",
+        "count": 5
+      }
+    ],
+    "by_type": [
+      {
+        "event_type": "zone_dwell",
+        "count": 13
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+# Seguimiento y continuidad
+
+ByteTrack mantiene IDs temporales dentro de la ejecución. PERSON queda separado del equipo. En equipos se conserva la observación neural original y la etiqueta visual estabilizada, sin asignar esa etiqueta automáticamente a una regla. Las posiciones estimadas del reproductor quedan fuera de reglas y evidencia. Las discontinuidades cortan la observación temporal aunque el ID pueda conservarse en un salto aislado.
+
+En el replay de 12 FPS se provocaron cuatro descartes. La referencia y el candidato recuperaron los cuatro eventos observables sin falsos eventos. Se redujeron de tres a dos reinicios del tracker y se mantuvieron los tres segmentos de continuidad temporal de reglas. Dos condiciones del video completo quedaron sin cobertura suficiente. El resultado cuantitativo está en [replay-continuidad-historico.json](resultados/replay-continuidad-historico.json). Era una prueba controlada con identidades conocidas del fixture, separada de las grabaciones industriales.
+
+En material real se revisó visualmente continuidad, oclusiones y cambios de clase. Ejemplos documentados incluyen montacargas seguido durante diez cuadros en W026 C01 y pérdida de PERSON parcialmente oculto en W027 C04. La evidencia no permite estimar fragmentación global, IDF1, HOTA o MOTA. OP-75 permanece pendiente por falta de referencia independiente con identidades temporales. OP-76 requiere etiquetas que distingan ocupante y tercero antes de activar exclusión de operadores.
