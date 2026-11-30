@@ -137,7 +137,8 @@ backpressure, and unavailable rate storage.
 | `OPERIX_RTSP_LAB_EVENTS_PER_MINUTE` | 6 |
 | `OPERIX_RTSP_LAB_EVENT_DEDUP_SECONDS` | 120 |
 | `OPERIX_RTSP_LAB_PNG_TOTAL_BYTES` | 536870912 |
-| `OPERIX_RTSP_LAB_CLIP_TOTAL_BYTES` | 536870912 |
+| `OPERIX_CLIP_TOTAL_BYTES` | 536870912 bytes compartidos por análisis de archivos y RTSP. Admite hasta 4 GiB. |
+| `OPERIX_RTSP_LAB_CLIP_TOTAL_BYTES` | Usa el presupuesto compartido. Un valor explícito puede aplicar un límite menor a RTSP. |
 | `OPERIX_RTSP_LAB_CLIP_RETENTION_DAYS` | 0 (expiration disabled) |
 
 Set worker variables under the Backend service's `environment` in a local

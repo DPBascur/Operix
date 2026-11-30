@@ -5,6 +5,8 @@ import re
 import secrets
 from pathlib import Path
 
+from operix_engine.clip_capacity import shared_clip_total_bytes
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -126,7 +128,7 @@ OPERIX_ANALYSIS_TIMEOUT_SECONDS = max(1, int(os.environ.get("OPERIX_ANALYSIS_TIM
 OPERIX_CLIPS_ENABLED = os.environ.get("OPERIX_CLIPS_ENABLED", "1") == "1"
 OPERIX_CLIP_WINDOW_SECONDS = max(1, min(10, int(os.environ.get("OPERIX_CLIP_WINDOW_SECONDS", "5"))))
 OPERIX_CLIP_MAX_BYTES = 12 * 1024 * 1024
-OPERIX_CLIP_TOTAL_BYTES = 512 * 1024 * 1024
+OPERIX_CLIP_TOTAL_BYTES = shared_clip_total_bytes()
 OPERIX_CLIP_MAX_PER_RUN = 24
 OPERIX_DEMO_VIDEO_A = os.environ.get("OPERIX_DEMO_VIDEO_A", "")
 OPERIX_DEMO_VIDEO_B = os.environ.get("OPERIX_DEMO_VIDEO_B", "")

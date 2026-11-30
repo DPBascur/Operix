@@ -7,9 +7,10 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 from uuid import uuid4
 
-from operix_engine.clip_capacity import exclusive_file_slot, publish_clip
+from operix_engine.clip_capacity import SHARED_CLIP_TOTAL_BYTES, clip_bytes_remaining, exclusive_file_slot, publish_clip
 from operix_engine.rtsp_lab_clips import ClipStore, RETENTION_SCOPE
 from operix_engine.rtsp_lab_policy import CameraRateBudget, EventAdmission, EventPolicy, InvalidEventPolicy, MAX_PENDING
 from operix_engine.rules import EventCandidate, InteractionIdentity, PairEventCandidate
@@ -23,6 +24,22 @@ class AdmissionTests(TestCase):
 
     def budget(self, camera="lab-cam-01"):
         return CameraRateBudget(self.media_root, camera, clock=lambda: self.wall_clock)
+
+    def test_shared_clip_budget_extends_capacity_without_bypassing_rtsp_limits(self):
+        default = SHARED_CLIP_TOTAL_BYTES
+        configured = default + 1024
+        override = {"OPERIX_CLIP_TOTAL_BYTES": str(configured)}
+        with patch.dict(os.environ, override), patch(
+            "operix_engine.clip_capacity.stored_bytes", return_value=default
+        ):
+            self.assertEqual(clip_bytes_remaining(self.media_root, configured), 1024)
+            self.assertEqual(clip_bytes_remaining(self.media_root, default + 2048), 1024)
+        self.assertEqual(EventPolicy.from_env(override).clip_total_bytes, configured)
+        self.assertEqual(EventPolicy.from_env({**override, "OPERIX_RTSP_LAB_CLIP_TOTAL_BYTES": "400"}).clip_total_bytes,
+                         400)
+        self.assertEqual(EventPolicy.from_env({}).clip_total_bytes, default)
+        with self.assertRaises(InvalidEventPolicy):
+            EventPolicy.from_env({"OPERIX_CLIP_TOTAL_BYTES": str(4 * 1024**3 + 1)})
 
     def test_rolling_rate_expires_and_has_no_run_quota(self):
         admission = EventAdmission(EventPolicy(events_per_minute=2), rate_budget=self.budget())

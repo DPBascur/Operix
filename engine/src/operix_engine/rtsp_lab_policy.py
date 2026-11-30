@@ -7,7 +7,7 @@ import re
 import sqlite3
 from time import time
 
-from operix_engine.clip_capacity import SHARED_CLIP_TOTAL_BYTES
+from operix_engine.clip_capacity import SHARED_CLIP_TOTAL_BYTES, shared_clip_total_bytes
 from operix_engine.rules import PairEventCandidate
 
 
@@ -33,9 +33,13 @@ class EventPolicy:
     @classmethod
     def from_env(cls, env):
         prefix = "OPERIX_RTSP_LAB_"
+        try:
+            shared_clip_budget = shared_clip_total_bytes(env)
+        except ValueError as error:
+            raise InvalidEventPolicy(str(error)) from error
         mode = env.get(prefix + "EVENT_POLICY", "operational")
         if mode == "benchmark":
-            return cls(mode=mode)
+            return cls(mode=mode, clip_total_bytes=shared_clip_budget)
         if mode != "operational":
             raise InvalidEventPolicy(prefix + "EVENT_POLICY")
 
@@ -53,8 +57,8 @@ class EventPolicy:
             events_per_minute=integer("EVENTS_PER_MINUTE", 6, 1, 120),
             dedup_seconds=integer("EVENT_DEDUP_SECONDS", 120, 1, 3600),
             png_total_bytes=integer("PNG_TOTAL_BYTES", DEFAULT_STORAGE_BYTES, 0, 2**40),
-            clip_total_bytes=min(integer("CLIP_TOTAL_BYTES", SHARED_CLIP_TOTAL_BYTES, 0, 2**40),
-                                 SHARED_CLIP_TOTAL_BYTES),
+            clip_total_bytes=min(integer("CLIP_TOTAL_BYTES", shared_clip_budget, 0, 2**40),
+                                 shared_clip_budget),
             clip_retention_days=integer("CLIP_RETENTION_DAYS", 0, 0, 3650),
         )
 

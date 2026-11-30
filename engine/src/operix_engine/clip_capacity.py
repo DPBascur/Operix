@@ -7,6 +7,20 @@ from time import monotonic, sleep
 
 
 SHARED_CLIP_TOTAL_BYTES = 512 * 1024 * 1024
+MAX_SHARED_CLIP_TOTAL_BYTES = 4 * 1024**3
+
+
+def shared_clip_total_bytes(env=None):
+    """Read the same bounded volume budget in Django and in RTSP workers."""
+    env = os.environ if env is None else env
+    name = "OPERIX_CLIP_TOTAL_BYTES"
+    try:
+        budget = int(env.get(name, SHARED_CLIP_TOTAL_BYTES))
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} debe ser un entero.") from None
+    if not 0 <= budget <= MAX_SHARED_CLIP_TOTAL_BYTES:
+        raise ValueError(f"{name} debe estar entre 0 y {MAX_SHARED_CLIP_TOTAL_BYTES}.")
+    return budget
 
 
 def stored_bytes(paths):
@@ -52,7 +66,7 @@ def exclusive_file_slot(path, *, timeout_s=2):
 
 
 def clip_bytes_remaining(root, total_bytes):
-    return min(total_bytes, SHARED_CLIP_TOTAL_BYTES) - stored_bytes(root.glob("*/*/clip.mp4"))
+    return min(total_bytes, shared_clip_total_bytes()) - stored_bytes(root.glob("*/*/clip.mp4"))
 
 
 def publish_clip(root, scratch, destination, *, total_bytes):

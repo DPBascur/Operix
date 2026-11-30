@@ -47,3 +47,15 @@ Esta demostración genera un evento de **permanencia en zona** con una simulaci�
 
 - En **Resumen**, la actividad reciente muestra el evento y enlaza a su expediente. En **Indicadores**, filtra por el mes UTC de la ejecución, **Demo declarada** y **Permanencia en zona**. **Eventos por tipo** conserva la agrupación por condición. **Recurrencia por zona** y **Reglas con eventos** permiten abrir el historial filtrado por la zona o por la regla.
 - Para repetir el recorrido, vuelve al resultado y pulsa **Volver a analizar**. Puedes editar la duración desde la regla guardada y guardar una nueva revisión antes de repetir.
+
+## Recorrido para revisión profesional
+
+1. **Archivo personalizado.** En **Análisis → Cambiar fuente**, elige la copia preparada de la grabación pública `7_te6` de [Önal y Dandıl](https://data.mendeley.com/datasets/xjmtb22pff/1). Espera **Video listo para analizar**. El botón de inicio se habilita al aplicar una zona válida.
+2. **Zona y permanencia.** En **Zonas, calibración y reglas → Zonas**, edita la primera zona. Captura el fotograma inicial y marca un rectángulo con vértices `(4 %, 5 %)`, `(96 %, 5 %)`, `(96 %, 95 %)` y `(4 %, 95 %)`, medidos desde el borde superior izquierdo de la imagen. Guarda la zona y, en **Reglas**, selecciona **Permanencia en una zona**, el objeto **Persona** y duración de **2 s**.
+3. **Proximidad.** Crea otra regla de **Proximidad entre persona y montacargas**, usa la misma zona y elige **Distancia normalizada en la imagen**, máximo **0,22** y duración **0,4 s**. Conserva la condición independiente del movimiento. En **Revisar configuración → Guardar configuración**, confirma el resumen y ejecuta el video. La unidad `norm.` expresa separación en la imagen, y los parámetros pertenecen al escenario de demostración.
+4. **RTSP.** Con una cuenta administradora, abre **Gestión → Control de cámaras** y habilita el laboratorio. En **Monitoreo**, abre la Cámara 01. La lista comprobada reproduce W026 C02 y aplica proximidad con máximo **0,22 norm.** y duración **0,6 s**. Espera una observación sincronizada y usa la capa **Distancias**. La vista puede tardar en recuperar el video entre repeticiones cortas.
+5. **Revisión.** En **Eventos** filtra **Carga manual** o **Cámara de laboratorio** según el recorrido. Abre el expediente para revisar la regla, duración, observaciones, fotograma y clip. En **Indicadores** conserva el mismo período y procedencia para contrastar el total.
+
+El ensayo del 30 de noviembre de 2026 procesó 301 fotogramas del archivo personalizado con UNIFIED V7 en CUDA. Generó un evento de permanencia y cuatro de proximidad, cada uno con PNG y clip. El recorrido RTSP se comprobó por separado en la instancia principal con la Cámara 01.
+
+La prueba usa material público o sintético. Un evento indica que Operix observó una condición configurada. La interpretación del contexto queda a cargo de quien revisa el expediente. Si la conexión remota falla, presenta el sitio desde el PC por loopback o reproduce las grabaciones, el video anotado y los clips exportados en la carpeta local de contingencia.
