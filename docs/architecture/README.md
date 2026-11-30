@@ -1,6 +1,6 @@
-# Arquitectura de Operix v1.0
+# Arquitectura conceptual de Operix v1.0
 
-La línea base **Operix Architecture v1.0** se cerró el 10/09/2026. Los diagramas siguientes documentan el **diseño arquitectónico**; su presencia aquí no significa que todos los componentes o flujos representados estén implementados. Para distinguir el estado del software, consultar el [README principal](../../README.md).
+La línea base **Operix Architecture v1.0** se cerró el 10 de septiembre de 2026. Los diagramas y ADR de esta página conservan el diseño de Etapa 2. Para ver procesos, flujos y controles del candidato, consulta la [arquitectura implementada](../cierre-academico/03-arquitectura-final.md).
 
 ## Diagramas
 
@@ -27,14 +27,6 @@ Los cinco ADR aprobados forman parte de la arquitectura base v1.0. Sus textos or
 | ADR-04 | [Selección del stack tecnológico de Operix](adr/ADR-04.md) |
 | ADR-05 | [Estrategia de procesamiento de video en Operix](adr/ADR-05.md) |
 
-## Vigencia
+## Evolución al cierre
 
-Los diagramas y ADR conservan la línea base v1.0. En la instancia de
-demostración actual, Next.js consulta la API y la evidencia protegida de
-Django, PostgreSQL almacena eventos y revisiones, y un worker analiza cada
-emisión RTSP del laboratorio. MediaMTX distribuye LL-HLS y el navegador
-sincroniza los overlays con marcas de emisión. Consulta el
-[estado de la implementación](../../README.md) y las
-[guías de despliegue y recuperación](../../deployment/rtsp-lab/README.md).
-Los [flujos y diagramas del candidato académico](../cierre-academico/03-arquitectura-final.md)
-describen la implementación que opera después de la línea base v1.0.
+Se mantuvieron la separación entre Motor, Backend e interfaz y la persistencia de eventos mediante API. El diseño de procesamiento diferido se amplió con RTSP y MediaMTX, reglas versionadas por fuente, sincronización de observaciones con LL-HLS y medios protegidos. Los workers corren bajo el Backend en la composición validada. Los PNG y clips se guardan en un volumen. PostgreSQL conserva los eventos, las revisiones y las sesiones de usuario. [Flujos de la implementación](../cierre-academico/03-arquitectura-final.md) · [Despliegue y recuperación](../../deployment/rtsp-lab/README.md).

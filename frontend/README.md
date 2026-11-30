@@ -17,6 +17,8 @@ pnpm dev
 
 La aplicación queda disponible en `http://localhost:3000`.
 
+Para usar la instancia Docker con datos reales, sigue la [guía de Compose](../deployment/docker/README.md). El siguiente recorrido corresponde al arranque nativo.
+
 ## Demo privada desde otro equipo por Tailscale (Windows con GPU)
 
 Con Tailscale conectado en ambos equipos, los entornos nativos instalados y
@@ -75,7 +77,7 @@ origen. Para observar uso de GPU en el PC durante un análisis: `nvidia-smi -l 1
 - `pnpm start`: ejecuta el build de producción.
 - `pnpm lint`: validación con ESLint.
 - `pnpm typecheck`: validación de TypeScript.
-- `pnpm test`: pruebas deterministas del editor, agregaciones históricas y validación de cuentas demo, sin GPU ni dependencias nuevas. Node 24.2.0 puede informar advertencias de Type Stripping experimental; no requiere cambiar el tipo de módulo del proyecto.
+- `pnpm test`: pruebas deterministas de los editores, consultas, acceso, reproductor y presentación de eventos. Se ejecutan sin GPU y usan fixtures cuando corresponde.
 - `pnpm fixture:api`: API descartable de regresión UI en `127.0.0.1:8000`, sin Motor, modelos ni DB.
 - `pnpm test:browser`: regresión Chromium contra esa API fixture y el frontend local; nunca contra la API operativa.
 - `pnpm format`: aplica Prettier.

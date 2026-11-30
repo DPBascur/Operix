@@ -1,6 +1,8 @@
 # Notas de release
 
-## v0.2.0 — Candidato para demostración académica
+## v0.2.0 — Candidato para demostración y revisión profesional
+
+Estado funcional congelado en `ef281a32c7fbc9c4379a19e5ed8adc0165b08b7d`. La revisión profesional del 1 de diciembre de 2026 sigue pendiente. La promoción a `main`, la etiqueta y la release final requieren autorización posterior.
 
 La instancia local de demostración usa **UNIFIED V7** con ONNX Runtime CUDA
 para grabaciones reales y monitoreo. **LEGACY_DUAL** analiza las simulaciones
@@ -25,9 +27,9 @@ Consulta la [instalación y arquitectura vigentes](README.md) y el
   demostrar proximidad, permanencia, ingreso observado y un control negativo.
   El material de Önal y Dandıl y las grabaciones anonimizadas de SPARL siguen
   en el catálogo para evaluación.
+- La cuota compartida de clips se puede configurar dentro de un límite. En la instancia de demostración se comprobó la creación de PNG y clips nuevos tras aumentar los presupuestos. Las ausencias históricas permanecen visibles y los respaldos se cotejaron por hash.
 
-La publicación de `dev`, la promoción a `main` y el etiquetado son decisiones
-separadas. Estas notas mantienen la versión candidata de los paquetes.
+[Verificación funcional](docs/cierre-academico/06-resultados-funcionales.md) · [Seguridad y evidencia histórica](docs/cierre-academico/10-seguridad-y-persistencia.md).
 
 ## v0.2.0 — Antecedente del MVP integrado de Etapa 3
 

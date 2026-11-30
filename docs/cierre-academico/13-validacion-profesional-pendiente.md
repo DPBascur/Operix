@@ -1,6 +1,6 @@
 # Validación profesional pendiente
 
-La reunión aún no se ha realizado. El [instrumento editable](instrumentos/revision-profesional.md) es un borrador para acordar qué observar, qué medir y cómo registrar una decisión. La aplicación no exige acceso a instalaciones ni a grabaciones privadas.
+La reunión está programada para el 1 de diciembre de 2026 y sus resultados permanecen pendientes. El [instrumento editable](instrumentos/revision-profesional.md) es un borrador para acordar qué observar, qué medir y cómo registrar una decisión. El recorrido utiliza grabaciones autorizadas y puede realizarse sin acceso a instalaciones privadas.
 
 Secuencia sugerida para una reunión breve. Presentación del propósito, visualización con material autorizado, configuración de una regla, revisión de evento y clip, preguntas sobre utilidad y limitaciones y acuerdo de siguientes pasos. Mostrar al menos un positivo y un negativo con observaciones suficientes. Usar [la guía académica](../demostracion-academica.md) y mantener local el expediente reservado de Embonor.
 

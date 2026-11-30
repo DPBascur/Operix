@@ -1,8 +1,6 @@
 # Operix local: Docker como alternativa al modo nativo
 
-El camino nativo documentado en los README de Backend, Frontend y Motor sigue
-soportado. Docker envuelve la misma aplicación: PostgreSQL, Django (que lanza su
-worker Python existente) y Next.js. No hay un nuevo servicio Motor, broker o proxy.
+El Compose base levanta PostgreSQL, Django y Next.js. Django lanza los workers del Motor en su contenedor y Next.js sirve el proxy web de mismo origen. El [laboratorio RTSP](../rtsp-lab/README.md) añade MediaMTX y emisores FFmpeg con sobrecapas. La ruta nativa figura en las guías del Backend, Frontend y Motor.
 
 ## Requisitos
 
@@ -60,21 +58,20 @@ Desde la raíz del repositorio:
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.docker.example .env }
 # Editar .env: contraseñas y DJANGO_SECRET_KEY propias, no las del modo nativo.
-docker compose up -d --build
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose exec backend python manage.py createsuperuser
 docker compose ps
-docker compose logs -f
 ```
 
 Frontend: `http://localhost:13000`; API: `http://localhost:18000/api/v1/health/`.
-Los puertos se pueden cambiar en `.env`; reconstruir Frontend al cambiar la URL
-pública, porque Next.js incorpora `NEXT_PUBLIC_API_BASE_URL` durante el build.
-La URL pública corresponde al navegador, no al hostname interno `backend`.
+Los puertos de host se pueden cambiar en `.env`. El Frontend de Compose llama a `/api/v1` en el mismo origen y usa `http://backend:8000` solo desde el servidor. Usa el puerto elegido al configurar los orígenes CSRF y conserva el proxy de mismo origen.
 PostgreSQL solo escucha en la red de Compose; no publica puerto al host.
 History, filtros y frecuencias no requieren GPU. El análisis real sí: no hay
 fallback CPU inventado para el worker CUDA actual. Sin pesos, iniciar análisis
 devuelve el error de configuración existente, no descarga un checkpoint.
 
-## GPU: opt-in, mismos modelos y mismo worker
+## GPU y perfiles del Motor
 
 ```powershell
 docker run --rm --gpus all nvidia/cuda:13.0.2-base-ubuntu24.04 nvidia-smi
@@ -99,19 +96,17 @@ Para actualizar una instalación existente, apuntar OPERIX_PERSON_WEIGHTS_HOST a
 archivo COCO verificado, reconstruir Backend y recrearlo. Los recibos Docker
 anteriores describen el modelo de aquella fecha y no se modifican.
 
-`OPERIX_INPUT_HOST` apunta solo a demos autorizadas; por defecto `assets/demo`.
+El Compose GPU anterior monta los pesos para LEGACY_DUAL. Para V7, añade `compose.unified-v7.yaml`, configura `OPERIX_UNIFIED_V7_HOST` y usa el [perfil congelado](../../engine/config/unified-v7.json). Sigue el orden de las sobrecapas y los montajes de la [guía RTSP](../rtsp-lab/README.md). La aplicación selecciona LEGACY_DUAL para las simulaciones cuando se habilita `compose.simulation-demos.yaml`.
+
+`OPERIX_INPUT_HOST` apunta solo a demos autorizadas. El valor predeterminado es `assets/demo`.
 No montar `Operix-experiments`, PERSON_FINAL_HOLDOUT_V2, TEST2, REAL_HOLDOUT_V2
 ni sus directorios padre. No se copia ningún video o peso al contexto/imagen.
-La carga manual desde la Web conserva el comportamiento nativo. Para habilitar
-las demos A, B y C, usa el [catálogo de grabaciones industriales reales](../rtsp-lab/README.md#perfiles-de-análisis-con-grabaciones-reales)
-y agrega `compose.industrial-demos.yaml` después de las sobrecapas del
-laboratorio. Recrea el Backend con los mismos volúmenes. El Compose base inicia
-sin archivos de demostración configurados.
+Para habilitar los perfiles reales A, B y C, prepara el [catálogo autorizado](../rtsp-lab/README.md#perfiles-de-análisis-con-grabaciones-reales) y agrega `compose.industrial-demos.yaml` después de las sobrecapas del laboratorio. Para las simulaciones A, B y C, usa `compose.simulation-demos.yaml` y las [fuentes sintéticas](../../assets/demo/README.md). El Compose base inicia sin archivos de demostración configurados.
 
 ## Persistencia y límites
 
 - `postgres_data`: base Docker independiente; no importa ni comparte datos nativos.
-- `media`: PNG de eventos y outbox; respaldar junto con PostgreSQL.
+- `media` conserva PNG, clips con metadatos y outbox. Respáldalo junto con PostgreSQL.
 - `sessions`: archivos temporales/resultados del análisis. Los archivos sobreviven
   al reinicio, pero el registro de sesiones es memoria del Backend y no se restaura.
   No se promete reanudar sesiones ni conservar su API tras reiniciar Django.
@@ -162,6 +157,8 @@ docker compose exec backend python manage.py makemigrations --check --dry-run
 docker compose exec -e OPERIX_TEST_ENGINE_PYTHON=/usr/local/bin/python backend python manage.py test --noinput
 docker compose exec backend python -c "import cv2, torch, operix_engine; print(cv2.__version__, torch.__version__)"
 ```
+
+Para acceso privado desde otro equipo, conserva el puerto Docker del Frontend en loopback. En Windows se verificó un relay TCP limitado a la dirección Tailscale del servidor, con el puerto acotado y una regla de Firewall para el equipo autorizado. Define el origen exacto del Frontend en `CSRF_TRUSTED_ORIGINS` y usa una cuenta de Operix. Mantén PostgreSQL, MediaMTX y la API interna fuera de esa publicación. Si el relay deja de responder tras reiniciar Windows, verifica la asignación y las reglas de Firewall con una cuenta administradora antes de volver a vincular la escucha privada. [Alcance de la validación](../../docs/cierre-academico/10-seguridad-y-persistencia.md).
 
 Mantener secretos solo en `.env` local ignorado. Backend y Frontend corren con
 usuarios sin privilegios; no se monta socket Docker ni se usa `privileged`.

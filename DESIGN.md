@@ -29,7 +29,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.6
 rounded:
-  control: "pill light / pill dark"
+  button: "pill light / pill dark"
   panel: "8px dark / 1rem light"
   pill: "999px"
 spacing:
@@ -40,7 +40,7 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.surface}"
-    rounded: "{rounded.control}"
+    rounded: "{rounded.button}"
     padding: "0.65rem 1rem"
   panel:
     backgroundColor: "{colors.surface}"
@@ -52,7 +52,7 @@ components:
 
 ## Overview
 
-Industrial, analítico, moderno y profesional: el carácter acordado por el usuario. El sistema conserva el logo y los colores existentes, con una composición más clara para operar y revisar antecedentes. La expresividad se concentra en el preview ilustrativo del acceso; las pantallas de trabajo priorizan legibilidad y acciones.
+La interfaz usa la identidad azul y grafito de Operix. La historia 3D del acceso ilustra el pipeline; las pantallas de trabajo priorizan la legibilidad del video, los formularios y la evidencia. Los [estilos base](frontend/src/app/globals.css) y los estilos de cada vista reflejan los valores efectivos.
 
 ## Colors
 
@@ -64,7 +64,7 @@ Tipografía de trabajo heredada, sin nuevas fuentes descargadas. Títulos de pes
 
 ## Layout
 
-Sidebar de 15.5rem en escritorio; menú desplegable debajo de 1200px. Contenido analítico limitado a 1600px. A tablet los resúmenes pasan a dos columnas; las gráficas se apilan en móvil. Usuarios conserva tabla en escritorio/tablet y presenta cada cuenta como fila compacta apilada debajo de 600px, con acción de edición visible. El formulario contextual pasa debajo del listado sin exigir modal.
+Desde 1200 px, la sidebar puede pasar de 15 rem a 4,625 rem. Conserva la preferencia y ofrece etiquetas accesibles para los iconos en modo compacto. Por debajo de 1200 px se usa el menú móvil. Las gráficas y controles se reorganizan según el ancho disponible. En Monitoreo se puede pasar del mosaico a una cámara principal o a la pantalla de vigilancia.
 
 ## Elevation & Depth
 
@@ -78,7 +78,7 @@ Los botones comparten la silueta de píldora en claro y oscuro mediante `--radiu
 
 Botones primary, secondary, ghost, outline y destructive; tamaños default, icon y small. Hover, foco, active y disabled distinguibles. Inputs con etiqueta persistente, ayuda y error en el contexto del formulario. Indicador API con estado real de salud, no una declaración de disponibilidad GPU. Gráficas con valores textuales alternativos.
 
-Motion (`motion/react`) se reserva para entrada/salida de menú móvil, entrada del editor contextual y aparición inicial de paneles; color y hover sencillos siguen en CSS. Las duraciones compartidas son 150/220/340 ms, con desplazamientos máximos de 8 px y sin rebotes decorativos. La animación ilustrativa del login se limita a un ciclo de 2,8 s y se desactiva con movimiento reducido. Los KPI no reaparecen al cambiar de período, las listas de datos permanecen estáticas y el estado de API cambia de inmediato. No se anima el video ni el pipeline.
+Motion (`motion/react`) se usa en la navegación, los menús y las transiciones de componentes, con soporte para movimiento reducido. Los cambios de color y foco se resuelven con CSS. Los overlays de cámara se sincronizan con el video presentado; las transiciones de interfaz quedan fuera de esa sincronización.
 
 ## Do's and Don'ts
 

@@ -1,6 +1,6 @@
 # Índice de evidencia de cierre
 
-Corte de software `0202bbae0ae7acaa7b95ab2e09d9bcd411cfd5cb`. Material de apoyo para Etapa 4 y el informe acumulativo.
+Candidato funcional `ef281a32c7fbc9c4379a19e5ed8adc0165b08b7d`. El corte académico anterior `0202bbae0ae7acaa7b95ab2e09d9bcd411cfd5cb` se conserva como origen de las capturas, tablas y pruebas fechadas del 29 de noviembre. Las verificaciones del 30 de noviembre se registran en los resultados funcionales y de persistencia.
 
 [Abrir OPERIX_CIERRE_ACADEMICO.md](OPERIX_CIERRE_ACADEMICO.md).
 
@@ -13,4 +13,4 @@ Corte de software `0202bbae0ae7acaa7b95ab2e09d9bcd411cfd5cb`. Material de apoyo 
 | Operación y gobernanza | [Seguridad y recuperación](10-seguridad-y-persistencia.md) · [Backlog](11-trazabilidad-backlog.md) |
 | Revisión y pendientes | [Retroalimentación](12-retroalimentacion.md) · [Instrumentos](13-validacion-profesional-pendiente.md) · [Límites](14-limitaciones-y-trabajo-futuro.md) |
 
-Las tablas CSV conservan la unidad, el conjunto y el perfil cuando corresponden. Los insumos privados de recuperación se conservan fuera de Git y del ZIP. Las referencias al repositorio corresponden a la versión de software indicada arriba.
+Las tablas CSV conservan la unidad, el conjunto y el perfil cuando corresponden. Los insumos privados de recuperación se conservan fuera de Git y del ZIP. Cada resultado conserva la versión y el entorno de su propia ejecución.

@@ -1,6 +1,6 @@
 # Operix — insumos para el cierre académico
 
-**Trabajo de Título, Ingeniería Civil en Informática, Universidad Católica de Temuco.** Profesor guía Luis Alberto Caro. Fecha de entrega prevista 4 de diciembre de 2026. Corte técnico de código `0202bba`. Este archivo consolida insumos; la redacción de Etapa 4 y la del informe acumulativo quedan a cargo del autor.
+**Trabajo de Título, Ingeniería Civil en Informática, Universidad Católica de Temuco.** Profesor guía Luis Alberto Caro. Fecha de entrega prevista 4 de diciembre de 2026. Candidato funcional `ef281a3`. Las pruebas y capturas anteriores conservan su corte de origen indicado en el [índice de evidencias](00-indice-evidencias.md).
 
 ## Problema, objetivos y evolución
 
@@ -27,7 +27,7 @@ Versiones verificadas. Next.js 16.4.5, React 19.3.0, TypeScript 6.0.2 (lockfile)
 - [Evolución de detectores, procedencia, TP/FP/FN y AP](07-resultados-reconocimiento.md). V7 consigue F1 0,800 frente a 0,500 del dual en 33 imágenes Vidal. Simulación C muestra la situación opuesta en el diagnóstico por cuadro. Analizar cada conjunto y tipo de evidencia por separado.
 - [Seguimiento y continuidad](08-resultados-tracking.md). El replay distingue eventos observables de intervalos perdidos. No se calculó MOT formal sobre verdad independiente.
 - [Rendimiento por cámara](09-resultados-rendimiento.md). La corrida simultánea final mantuvo 12/12/10,2 FPS de análisis activo mediano y 13,60/13,56/9,50 FPS visibles en Edge. Se registraron 246 condiciones sin medios nuevos en la ventana debido a la cuota saturada. La latencia local de análisis, la disponibilidad del evento y la experiencia del reproductor tienen orígenes temporales distintos.
-- [Seguridad, retención y restauración](10-seguridad-y-persistencia.md). El corte restaurado conserva 4.637 expedientes y los hashes del histórico. Los medios pueden faltar por límites operacionales o por las condiciones históricas de generación.
+- [Seguridad, retención y restauración](10-seguridad-y-persistencia.md). Se restauró el respaldo de 5.790 expedientes del 30 de noviembre y se comprobó su conservación tras configurar la cuota de evidencia. Los conteos anteriores corresponden a otros cortes.
 - [Retroalimentación incorporada](12-retroalimentacion.md), con atribución documentada. [Instrumento profesional](13-validacion-profesional-pendiente.md), borrador sin revisión aplicada.
 - [Figuras](15-inventario-capturas.md) y [versión](16-cierre-version.md).
 

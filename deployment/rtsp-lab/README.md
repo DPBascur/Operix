@@ -5,6 +5,23 @@ file, and Compose files as the running Operix stack. Append
 `compose.rtsp-lab.yaml` after the other Compose files. The lab uses MediaMTX
 1.21.4 and FFmpeg 8.1.3 from the same digest-pinned upstream image.
 
+## Composición del candidato
+
+Parte del [entorno Docker con GPU](../docker/README.md). Configura en `.env` los pesos LEGACY_DUAL, `OPERIX_UNIFIED_V7_HOST` con los artefactos ONNX del [perfil V7](../../engine/config/unified-v7.json) y `OPERIX_CAMERA_LAB_MEDIA_HOST` con el catálogo aprobado. Usa un directorio de medios con manifiesto y montajes de solo lectura. Las sobrecapas finales habilitan la tercera plaza y los perfiles de archivo cuando están presentes sus fuentes.
+
+```powershell
+$stack = @(
+  'compose', '--env-file', '.env',
+  '-f', 'compose.yaml', '-f', 'compose.gpu.yaml', '-f', 'compose.unified-v7.yaml',
+  '-f', 'compose.rtsp-lab.yaml', '-f', 'compose.rtsp-managed.yaml',
+  '-f', 'compose.rtsp-clock.yaml', '-f', 'compose.rtsp-third.yaml',
+  '-f', 'compose.industrial-demos.yaml', '-f', 'compose.simulation-demos.yaml'
+)
+docker @stack config --quiet
+```
+
+En una instalación nueva, ejecuta `docker @stack up -d --build --wait` después de validar la configuración. En una instalación existente conserva el nombre de proyecto, volúmenes y sobrecapas locales. Comprueba el presupuesto de cámaras y el estado guardado. Habilita el laboratorio desde la interfaz cuando esté preparado el ensayo.
+
 ## Media and backend contract
 
 Set `OPERIX_CAMERA_LAB_MEDIA_HOST` to an existing directory containing only the
@@ -67,9 +84,9 @@ For automatic monitoring, add `compose.rtsp-managed.yaml` after
 and select an emission cadence at or below every original's frame rate.
 
 ```powershell
-$env:OPERIX_CAMERA_LAB_MEDIA_HOST = 'D:/Operix-Lab/media/originals'
+$env:OPERIX_CAMERA_LAB_MEDIA_HOST = '<directorio local de videos autorizados>'
 $env:OPERIX_CAMERA_LAB_FPS = '15'
-$stack = @('compose', '--env-file', '../Operix-Docker/operix.env', '-f', 'compose.yaml', '-f', 'compose.gpu.yaml', '-f', 'compose.rtsp-lab.yaml', '-f', 'compose.rtsp-managed.yaml')
+$stack = @('compose', '--env-file', '.env', '-f', 'compose.yaml', '-f', 'compose.gpu.yaml', '-f', 'compose.rtsp-lab.yaml', '-f', 'compose.rtsp-managed.yaml')
 docker @stack up -d --build --wait
 ```
 
@@ -97,12 +114,11 @@ change clears the affected observations. With the Compose override omitted, the
 legacy image-verification path is available.
 
 Sign in as an administrator and open **Gestión → Control de cámaras** to enable
-the lab and choose its virtual cameras. **Fuentes** shows their current analysis.
+the lab and choose its virtual cameras. **Fuentes** shows the catalogue without starting playback. Open **Monitoreo** to view the active streams and observations.
 The saved intent survives Backend restarts. Turning the lab off stops its
 publishers and workers while keeping events and evidence. In **Control de
 cámaras**, select clips from the approved inventory, set their order, and choose
-whether to repeat the playlist. Each segment has a new worker and run snapshot,
-with its own source hash, time base, tracking and rule state. The controller
+whether to repeat the playlist. Each segment has its own run snapshot, source hash, time base, tracking and rule state. A compatible worker can retain the loaded detector between segments when managed worker reuse is enabled. The controller
 records expected ends of media separately from interrupted streams. A change
 of viewpoint that conflicts with saved spatial settings requires confirmation.
 At EOF, the next lease can be acknowledged while the old worker drains. The
@@ -114,7 +130,7 @@ Managed playlists accept verified clips of up to 29 minutes, leaving startup
 and shutdown time within the worker's 30-minute limit.
 
 To use the longer SPARL logistics recordings locally, set
-`OPERIX_CAMERA_LAB_MEDIA_HOST` to `D:/Operix-Lab/media/sparl-rtsp`.
+`OPERIX_CAMERA_LAB_MEDIA_HOST` to the approved local SPARL catalogue directory.
 That directory contains the two prepared MP4 files and
 `sparl-catalog.v1.json` installed as `manifest.json`. The catalog records each
 original and derivative hash, the encoding recipe, and the required attribution.
@@ -216,10 +232,7 @@ docker @stack stop lab-publisher-01 lab-publisher-02 mediamtx
    Ejecuta python -m unittest discover -s tests desde engine. Las pruebas HTTP
    del Backend se ejecutan en la base de pruebas de Django.
 
-El límite de dos monitores concurrentes es una configuración por defecto.
-Se rechazan nuevos inicios cuando no quedan plazas. La carga de archivos y el
-monitor comparten GPU. Cada sesión admite hasta 30 minutos y 20 intentos
-de publicación. La cola de seis fotogramas descarta por capacidad, antigüedad
+La ruta inicial admite dos plazas, con una tercera opcional y presupuesto explícito de análisis. La carga de archivos y el monitoreo comparten GPU. El modo benchmark tiene un límite de intentos de publicación. La política operacional usa deduplicación, presupuesto por cámara y motivos de supresión contabilizados. La cola de seis fotogramas descarta por capacidad, antigüedad
 o discontinuidad con contadores separados. Cada bucle abre una conexión y
 reinicia la continuidad espacial y temporal. Los clips tienen hasta tres
 segundos anteriores y un segundo posterior dentro de la misma época.
@@ -445,10 +458,8 @@ ONNX CUDA en el entorno de destino antes de habilitarla.
 
 ### Recorrido de demostración
 
-1. En [Operix local](http://127.0.0.1:13000), abre **Gestión → Control de
-   cámaras** con una cuenta autorizada. Asigna una grabación de laboratorio
-   autorizada a cada una de las dos plazas y habilita el laboratorio.
-2. En **Fuentes**, abre el monitoreo de ambas cámaras. En el detalle de una
+1. En [Operix local](http://127.0.0.1:13000), abre **Gestión → Control de cámaras** con una cuenta administradora. Comprueba el catálogo, sus revisiones y las listas guardadas. Si la instalación tiene los medios requeridos, **Cargar listas de demostración** propone una selección y pide confirmación antes de reemplazar las listas. Pulsa **Habilitar laboratorio** para iniciar la demostración.
+2. En **Monitoreo**, abre las cámaras activas. En el detalle de una
    cámara, activa las capas de detección, seguimiento y distancias. Comprueba
    los identificadores sobre el video y revisa la regla activa en sus ajustes.
    Con grabaciones sin escala física confirmada, utiliza la distancia `norm.`.
@@ -481,8 +492,7 @@ Consulta [el perfil versionado](../../engine/config/unified-v7.json) antes
 de modificar un despliegue.
 
 Los clips autorizados de [Önal y Dandıl (CC BY 4.0)](https://data.mendeley.com/datasets/xjmtb22pff/1)
-se preparan a 960 × 540 y 15 FPS para el laboratorio. El inventario local
-`D:/Operix-Lab/manifests/cctv-selection-v7.json` conserva los hashes del
+se preparan a 960 × 540 y 15 FPS para el laboratorio. El manifiesto local de selección conserva los hashes del
 original y del derivado. Al renovar un catálogo, conserva los
 identificadores de las asignaciones existentes y verifica la configuración
 guardada después de volver a iniciar el Backend.
@@ -516,9 +526,7 @@ continúan usando `OPERIX_DETECTOR_PROFILE`.
    LEGACY_DUAL. PostgreSQL y los volúmenes de evidencia se mantienen
    durante ambos cambios de perfil.
 
-Para la presentación académica se conserva
-[el expediente de Embonor](http://127.0.0.1:13000/events/21b68882-e49a-40cf-81c2-f2a0295ff393).
-Su video, regla y unidad de medida pertenecen a la ejecución registrada.
+Para una instalación pública, reproduce el recorrido con los medios autorizados de la [guía académica](../../docs/demostracion-academica.md). Los expedientes reservados de la instancia de demostración permanecen en su base privada.
 
 ### Perfiles de análisis con grabaciones reales
 

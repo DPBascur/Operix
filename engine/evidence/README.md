@@ -1,8 +1,8 @@
 # Índice de evidencia técnica
 
-El [estado técnico y la validación del candidato](ETAPA4-TECHNICAL-AUDIT.md#24-final-v020-release-gate-pass--26-10-2026)
-resumen la versión vigente. La [matriz](ETAPA3-VALIDATION-MATRIX.md) conserva
-pruebas fechadas y trazabilidad de requisitos, sin sustituir el backlog oficial.
+Para el candidato funcional `ef281a3`, consulta el [índice de cierre académico](../../docs/cierre-academico/00-indice-evidencias.md), los [resultados funcionales](../../docs/cierre-academico/06-resultados-funcionales.md) y el [ensayo de tres cámaras](../../docs/cierre-academico/09-resultados-rendimiento.md). Allí se distinguen cobertura funcional, reconocimiento, rendimiento y revisión profesional pendiente.
+
+La [auditoría técnica](ETAPA4-TECHNICAL-AUDIT.md) y la [matriz de Etapa 3](ETAPA3-VALIDATION-MATRIX.md) conservan las verificaciones fechadas y la trazabilidad de sus respectivos cortes.
 
 ## Etapa 3: evidencia vigente por tema
 
