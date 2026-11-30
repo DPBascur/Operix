@@ -387,6 +387,7 @@ export async function startFixtureApi(port = 8000) {
         });
       if (
         account.role === "viewer" &&
+        !(req.method === "GET" && url.pathname === "/api/v1/analysis/cameras/") &&
         /^\/api\/v1\/(analysis|events)\//.test(url.pathname)
       )
         return send({ detail: "Acceso denegado" }, 403);
@@ -493,6 +494,20 @@ export async function startFixtureApi(port = 8000) {
       }
       const camera = currentCamera();
       if (url.pathname === "/api/v1/analysis/cameras/") {
+        if (account.role === "viewer") {
+          const cameras = labControl && camera
+            ? [camera, ...extraCameras].map(({ id, name, status, run_id }) => ({
+                id, name, status, run_id, view_only: true,
+              }))
+            : [];
+          return send({
+            enabled: Boolean(camera),
+            managed: Boolean(labControl),
+            can_edit: false,
+            capacity: 1,
+            cameras,
+          });
+        }
         return send({
           enabled: Boolean(camera),
           managed: Boolean(labControl),

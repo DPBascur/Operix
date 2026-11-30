@@ -1018,6 +1018,9 @@ test(
       })()`);
       await control({ managedCamera: patternPreview });
       await go("/sources");
+      await wait("!!document.querySelector('#laboratorio-camaras button[aria-label^=\"Vista previa de\"]')");
+      assert.equal(await evaluate("document.querySelectorAll('#laboratorio-camaras img[alt^=\"Fotograma anotado\"]').length"), 0);
+      await evaluate("document.querySelector('#laboratorio-camaras button[aria-label^=\"Vista previa de\"]').click()");
       await wait("document.querySelector('#laboratorio-camaras img[alt^=\"Fotograma anotado\"]')?.naturalWidth === 640");
       assert.equal(await evaluate("document.querySelectorAll('#laboratorio-camaras video').length"), 0);
       assert.equal(
@@ -1230,13 +1233,18 @@ test(
         document.querySelector('#login-password').value = 'TEST_ONLY_RESET_PASSWORD';
       })()`);
       await click("Ingresar");
-      await wait("location.pathname==='/indicators'");
-      await wait(text("Sin eventos de cargas manuales"));
+      await wait("location.pathname==='/monitoring'");
       await wait("!!document.querySelector('#operix-sidebar a[href=\"/indicators\"]')");
       assert.equal(await evaluate("!!document.querySelector('#operix-sidebar a[href=\"/analysis\"]')"), false);
       assert.equal(await evaluate("!!document.querySelector('#operix-sidebar a[href=\"/admin/camera-lab\"]')"), false);
+      assert.deepEqual(
+        await evaluate("fetch('/api/v1/analysis/cameras/').then(async r=>[r.status,(await r.json()).can_edit])"),
+        [200, false],
+      );
+      await navigate("/indicators");
+      await wait(text("Sin eventos de cargas manuales"));
       await go("/admin/camera-lab");
-      await wait("location.pathname==='/indicators'");
+      await wait("location.pathname==='/monitoring'");
       assert.deepEqual(
         await evaluate(`Promise.all([
           fetch('/api/v1/users/'), fetch('/api/v1/events/'), fetch('/api/v1/analysis/profiles/')
@@ -1244,7 +1252,7 @@ test(
         [403, 403, 403],
       );
       await go("/analysis");
-      await wait("location.pathname==='/indicators'");
+      await wait("location.pathname==='/monitoring'");
       console.log(
           "PASS: navegación sin DELETE, recuperación, 99.9 antes de completed, MP4/seek, polígono por teclado, error/cancelación, histórico/evidencia, 36 combinaciones de viewport/ruta en ambos temas.",
       );
