@@ -20,7 +20,7 @@ $stack = @(
 docker @stack config --quiet
 ```
 
-En una instalación nueva, ejecuta `docker @stack up -d --build --wait` después de validar la configuración. En una instalación existente conserva el nombre de proyecto, volúmenes y sobrecapas locales. Comprueba el presupuesto de cámaras y el estado guardado. Habilita el laboratorio desde la interfaz cuando esté preparado el ensayo.
+En una instalación nueva con V7, [prepara la imagen con ONNX Runtime CUDA](../docker/README.md#perfil-v7-en-docker) antes de iniciar la pila. Añade como última sobrecapa el selector de esa imagen, construye el Frontend y ejecuta `docker @stack up -d --no-build --wait` con la lista de archivos actualizada. En una instalación existente conserva el nombre de proyecto, volúmenes y sobrecapas locales. Comprueba el presupuesto de cámaras y el estado guardado. Habilita el laboratorio desde la interfaz cuando esté preparado el ensayo.
 
 ## Media and backend contract
 

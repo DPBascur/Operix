@@ -96,7 +96,13 @@ Para actualizar una instalación existente, apuntar OPERIX_PERSON_WEIGHTS_HOST a
 archivo COCO verificado, reconstruir Backend y recrearlo. Los recibos Docker
 anteriores describen el modelo de aquella fecha y no se modifican.
 
-El Compose GPU anterior monta los pesos para LEGACY_DUAL. Para V7, añade `compose.unified-v7.yaml`, configura `OPERIX_UNIFIED_V7_HOST` y usa el [perfil congelado](../../engine/config/unified-v7.json). Sigue el orden de las sobrecapas y los montajes de la [guía RTSP](../rtsp-lab/README.md). La aplicación selecciona LEGACY_DUAL para las simulaciones cuando se habilita `compose.simulation-demos.yaml`.
+### Perfil V7 en Docker
+
+El Compose GPU anterior monta los pesos para LEGACY_DUAL. Para V7, añade `compose.unified-v7.yaml`, configura `OPERIX_UNIFIED_V7_HOST` y usa el [perfil congelado](../../engine/config/unified-v7.json). Esa sobrecapa selecciona el perfil y monta el modelo. La imagen que ejecuta el Backend también necesita ONNX Runtime GPU y sus dependencias fijadas en [la capa CUDA](../../engine/rtsp-lab-onnx.Dockerfile).
+
+En una instalación QA nueva, construye primero la imagen base de la misma revisión. Usa una etiqueta propia de QA para `backend.image` al generar esa base. Desde la raíz construye la segunda imagen con `docker build -f engine/rtsp-lab-onnx.Dockerfile --build-arg BASE_IMAGE=operix-backend:qa-base -t operix-backend:qa-v7 .`. Selecciona después `operix-backend:qa-v7` como `backend.image` en la última sobrecapa local. Construye el Frontend aparte y usa `up --no-build` para conservar la imagen V7 preparada. Comprueba el arranque de CUDA con una inferencia y revisa el proveedor efectivo.
+
+Sigue el orden de las sobrecapas y los montajes de la [guía RTSP](../rtsp-lab/README.md). La aplicación selecciona LEGACY_DUAL para las simulaciones cuando se habilita `compose.simulation-demos.yaml`.
 
 `OPERIX_INPUT_HOST` apunta solo a demos autorizadas. El valor predeterminado es `assets/demo`.
 No montar `Operix-experiments`, PERSON_FINAL_HOLDOUT_V2, TEST2, REAL_HOLDOUT_V2
