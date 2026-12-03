@@ -10,4 +10,4 @@ Fuente de formulación. Informe de Etapa 3, sección 3.1–3.3, páginas 3–4 d
 
 La [matriz de requisitos](tablas/objetivos-requisitos.csv) vincula RF-01–08, RNF-01/02, R-01–03 y PV-01/02 con código, pruebas y brechas. Las ampliaciones de RTSP, autenticación y calibración métrica son implementaciones de apoyo al prototipo. No sustituyen las condiciones de aceptación originales.
 
-La pauta de Etapa 4 asigna 20 % a retroalimentación, 10 % al backlog, 50 % a pruebas y validación, 10 % al informe y 10 % a conclusiones. Este paquete entrega insumos técnicos para esos cinco criterios. El informe, las conclusiones de autoría y la revisión profesional siguen abiertos.
+La pauta de Etapa 4 asigna 20 % a retroalimentación, 10 % al avance completo de implementación, 50 % a pruebas y validación, 10 % al informe y 10 % a conclusiones. La [conciliación técnica del 3 de diciembre](../../engine/evidence/ETAPA4-FINAL-VALIDATION.md) conserva el denominador académico de implementación y distingue la revisión profesional de las comprobaciones técnicas y los campos institucionales pendientes.

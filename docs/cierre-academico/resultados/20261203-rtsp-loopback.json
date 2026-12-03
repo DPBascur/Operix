@@ -1,0 +1,55 @@
+{
+  "versions": {
+    "ffmpeg": "ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+    "mediamtx": "v1.21.4"
+  },
+  "profile": "LEGACY_DUAL",
+  "llhls": {
+    "initialization": {
+      "status": 200,
+      "bytes": 682
+    },
+    "part": {
+      "status": 200,
+      "bytes": 113449
+    }
+  },
+  "pilot": {
+    "run_id": "0321581d-5aaf-4559-b337-c49be78b90e5",
+    "config_sha256": "4bb55a8191024856250a20c6d9ccb921340a9ffa8a73e1ff746ee07289c15226",
+    "models": [
+      "d5ffc1a674953a08e11a8d21e022781b1b23a19b730afc309290bd9fb5305b95",
+      "1465105ea80737ddc65d72e97d6dc24fc253995a98d6d4eea9b377fe3a8edce6"
+    ],
+    "termination": "duration",
+    "seconds": 20.11213090000092,
+    "processed": 291,
+    "candidates": 2,
+    "width": 960,
+    "height": 540,
+    "source_fps": 15.0,
+    "effective_fps": 14.468879575559379,
+    "counters": {
+      "connections": 1,
+      "decoded": 293,
+      "queue_drop": 1,
+      "shutdown_drop": 1
+    },
+    "warmup_ms": 2598.618500000157,
+    "epochs": {
+      "initial": 1,
+      "queue_gap": 1,
+      "arrival_gap": 1
+    },
+    "tracking_resets": 2,
+    "tracking_preserved_gaps": 1,
+    "max_queue": 6,
+    "samples": 291,
+    "p95_queue_age_ms": 166.85429999779444,
+    "p95_arrival_to_result_ms": 195.57350000104634,
+    "p95_service_ms": 36.74450000107754
+  },
+  "evaluated_code": "5932f523e7d92f6b79fa13c7fba1a11fa1b253df",
+  "source_clip": "7_te6",
+  "source_sha256": "0dd027c93c77407b457e5a07a6d970b8984ea275a9458aac4b6baf8fc5597033"
+}

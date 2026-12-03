@@ -28,12 +28,12 @@ Versiones verificadas. Next.js 16.4.5, React 19.3.0, TypeScript 6.0.2 (lockfile)
 - [Seguimiento y continuidad](08-resultados-tracking.md). El replay distingue eventos observables de intervalos perdidos. No se calculó MOT formal sobre verdad independiente.
 - [Rendimiento por cámara](09-resultados-rendimiento.md). La corrida simultánea final mantuvo 12/12/10,2 FPS de análisis activo mediano y 13,60/13,56/9,50 FPS visibles en Edge. Se registraron 246 condiciones sin medios nuevos en la ventana debido a la cuota saturada. La latencia local de análisis, la disponibilidad del evento y la experiencia del reproductor tienen orígenes temporales distintos.
 - [Seguridad, retención y restauración](10-seguridad-y-persistencia.md). Se restauró el respaldo de 5.790 expedientes del 30 de noviembre y se comprobó su conservación tras configurar la cuota de evidencia. Los conteos anteriores corresponden a otros cortes.
-- [Retroalimentación incorporada](12-retroalimentacion.md), con atribución documentada. [Instrumento profesional](13-validacion-profesional-pendiente.md), borrador sin revisión aplicada.
+- [Retroalimentación incorporada](12-retroalimentacion.md) y [registro de revisión profesional del 1 de diciembre](13-validacion-profesional-pendiente.md). [Cierre técnico del 3 de diciembre y síntesis para los informes](../../engine/evidence/ETAPA4-FINAL-VALIDATION.md).
 - [Figuras](15-inventario-capturas.md) y [versión](16-cierre-version.md).
 
 ## Afirmaciones permitidas y cuestiones abiertas
 
-El prototipo registra condiciones definidas que se satisfacen en observaciones disponibles. Los expedientes permiten revisar una situación. El conteo no mide prevalencia de incidentes. La validación técnica se realizó en escenarios controlados. Continúan pendientes la revisión profesional, la exactitud física en terreno, el seguimiento MOT formal y la mejora de generalización y retención. [Limitaciones y líneas de trabajo](14-limitaciones-y-trabajo-futuro.md).
+El prototipo registra condiciones definidas que se satisfacen en observaciones disponibles. Los expedientes permiten revisar una situación. El conteo no mide prevalencia de incidentes. La validación técnica se realizó en escenarios controlados y la revisión profesional fue favorable al recorrido demostrado. Continúan pendientes la exactitud física en terreno, el seguimiento MOT formal, la mejora de generalización y la política de retención. [Limitaciones y líneas de trabajo](14-limitaciones-y-trabajo-futuro.md).
 
 ## Fuentes para la redacción
 

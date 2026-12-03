@@ -2,7 +2,7 @@
 
 ## v0.2.0 — Candidato para demostración y revisión profesional
 
-Estado funcional congelado en `ef281a32c7fbc9c4379a19e5ed8adc0165b08b7d`. La revisión profesional del 1 de diciembre de 2026 sigue pendiente. La promoción a `main`, la etiqueta y la release final requieren autorización posterior.
+Estado funcional demostrado en `ef281a32c7fbc9c4379a19e5ed8adc0165b08b7d`. La revisión profesional del 1 de diciembre de 2026 fue favorable al prototipo mostrado. El cierre posterior verifica la consulta exacta por regla y sus límites. La promoción a `main` y cualquier nueva etiqueta o release requieren autorización. [Informe de cierre](engine/evidence/ETAPA4-FINAL-VALIDATION.md).
 
 La instancia local de demostración usa **UNIFIED V7** con ONNX Runtime CUDA
 para grabaciones reales y monitoreo. **LEGACY_DUAL** analiza las simulaciones

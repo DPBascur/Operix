@@ -1,0 +1,54 @@
+{
+  "frames": 301,
+  "detector": "UNIFIED_V7_ONNX_CUDA",
+  "events": 9,
+  "rule_totals": {
+    "Permanencia · Demostración profesional": 2,
+    "Proximidad · Demostración profesional": 5
+  },
+  "media": {
+    "both": 9,
+    "png_only": 0,
+    "clip_only": 0,
+    "neither": 0
+  },
+  "http_roles": {
+    "anonymous": [
+      401,
+      401,
+      401,
+      401
+    ],
+    "viewer": [
+      403,
+      403,
+      403,
+      403
+    ],
+    "safety_lead": [
+      200,
+      200,
+      200,
+      200
+    ],
+    "administrator": [
+      200,
+      200,
+      200,
+      200
+    ]
+  },
+  "recovery": {
+    "active_before": "processing",
+    "same_session_http_after": 404,
+    "events_preserved": 9,
+    "sample_png_and_clip": true
+  },
+  "evaluated_code": "5932f523e7d92f6b79fa13c7fba1a11fa1b253df",
+  "source_clip": "7_te6",
+  "source_sha256": "0dd027c93c77407b457e5a07a6d970b8984ea275a9458aac4b6baf8fc5597033",
+  "persisted_by_event_type": {
+    "person_forklift_proximity": 5,
+    "zone_dwell": 4
+  }
+}

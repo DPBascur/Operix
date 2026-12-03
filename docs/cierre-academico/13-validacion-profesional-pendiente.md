@@ -1,7 +1,7 @@
-# Validación profesional pendiente
+# Revisión profesional y contexto pendiente
 
-La reunión está programada para el 1 de diciembre de 2026 y sus resultados permanecen pendientes. El [instrumento editable](instrumentos/revision-profesional.md) es un borrador para acordar qué observar, qué medir y cómo registrar una decisión. El recorrido utiliza grabaciones autorizadas y puede realizarse sin acceso a instalaciones privadas.
+El 1 de diciembre de 2026 se realizó una demostración guiada con una representante de Seguridad y Salud Ocupacional. El registro académico fue consolidado el 3 de diciembre en el [Anexo H del informe acumulativo](https://github.com/DPBascur/Operix-TT-Informe/blob/a33fd7af40dcf8556ce8a053b20e4a71e2f2fb4b/Acumulativo/Capitulos/14_AnexoValidacionProfesional.tex) y el Apéndice E de la tesis.
 
-Secuencia sugerida para una reunión breve. Presentación del propósito, visualización con material autorizado, configuración de una regla, revisión de evento y clip, preguntas sobre utilidad y limitaciones y acuerdo de siguientes pasos. Mostrar al menos un positivo y un negativo con observaciones suficientes. Usar [la guía académica](../demostracion-academica.md) y mantener local el expediente reservado de Embonor.
+El visto bueno abarcó el prototipo mostrado. Se valoraron las fuentes autorizadas, los expedientes y la lectura por día, hora, tipo y zona. La sugerencia de vincular los eventos con denominaciones operacionales quedó trazada en [retroalimentación](12-retroalimentacion.md).
 
-Resultado esperado de la reunión. Acta con fecha, rol de quien revisa, escenarios y versiones, observaciones, cambios aceptados o diferidos y motivos. Una revisión profesional permite contextualizar el prototipo. La medición física en sitio y cualquier certificación institucional serían actividades independientes.
+El [instrumento anterior](instrumentos/revision-profesional.md) se conserva como propuesta. Siguen pendientes la aprobación previa del protocolo contextual OP-82, las referencias físicas en terreno y la decisión de Operaciones sobre una eventual habilitación.

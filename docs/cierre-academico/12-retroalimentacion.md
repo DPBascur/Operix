@@ -9,5 +9,6 @@
 | Fuentes cargaba reproducción y el asistente era difícil de completar | Usuario. | Fuentes a demanda, edición manual en referencia, reglas con campos aplicables y avisos, tutoriales por rol. `0614d7d`, `3dae80e`. | Verificado en Edge con la demo de Simulación C. |
 | Indicadores deben reflejar el registro y la hora en Chile | Usuario. | Datos persistidos, agregación temporal y actualización comprobada. [Resultados funcionales](06-resultados-funcionales.md). | Verificado para el contrato implementado. |
 | Demostración desde Mac con inferencia en escritorio | Usuario. | Firewall limitado, CSRF exacto y compatibilidad HTTP de IDs de borrador, `0202bba`. | Login remoto confirmado; reproducción visual del Mac pendiente. |
+| Contextualizar la denominación de las condiciones y su vínculo con reglas | Revisión profesional del 1 de diciembre, Anexo H del acumulativo. | Se verificaron nombres históricos y se corrigió el enlace a historial para filtrar por identidad exacta de regla, `5932f52`. [Comprobación](../../engine/evidence/ETAPA4-FINAL-VALIDATION.md). | Ajuste posterior comprobado en QA. Acciones, celulares, EPP y caída de materiales permanecen como trabajo futuro. |
 
-La entrevista de levantamiento y la futura revisión profesional son actividades distintas. Las observaciones posteriores del profesor o de Embonor solo se añaden con su registro acreditado.
+La entrevista de levantamiento del 31 de agosto y la revisión profesional del 1 de diciembre son actividades distintas. El visto bueno contextual corresponde al recorrido que se mostró en la reunión.
