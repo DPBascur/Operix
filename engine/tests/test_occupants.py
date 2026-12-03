@@ -103,3 +103,18 @@ class PossibleOccupantTest(unittest.TestCase):
             self.assertEqual(len(frame.occupant_associations), 2)
             self.assertTrue(all(item.state == "UNCERTAIN" for item in frame.occupant_associations.values()))
             self.assertTrue(all(item.reason != "possible_occupant" for item in result.evaluations))
+
+    def test_changed_person_id_does_not_inherit_occupant_exclusion(self):
+        for index in range(12):
+            x = index * 7
+            frame, result = self.step(index, (truck(x), rider(x)))
+        self.assertEqual(result.evaluations[0].reason, "possible_occupant")
+
+        x = 12 * 7
+        frame, result = self.step(12, (truck(x), rider(x, identity=3)))
+        relation = next(
+            evaluation for evaluation in result.evaluations if evaluation.rule_id == "pedestrians"
+        )
+        self.assertEqual(relation.interaction.person.track_id, 3)
+        self.assertEqual(relation.occupant_association.state, "UNCERTAIN")
+        self.assertNotEqual(relation.reason, "possible_occupant")
