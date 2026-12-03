@@ -14,6 +14,7 @@ test("links retain history filters, paging and display mode", () => {
       occurred_after: "2026-10-13T09:00:00-03:00",
       occurred_before: "2026-10-15T00:00:00Z",
       event_type: "zone_dwell",
+      rule_id: "ingreso",
       zone_id: "Zona A",
       source_kind: "lab",
       source_sha256: "a".repeat(64),
@@ -25,12 +26,14 @@ test("links retain history filters, paging and display mode", () => {
     }),
   );
   assert.equal(query.filters.search, "Pasillo & zona");
+  assert.equal(query.filters.ruleId, "ingreso");
   assert.equal(query.page, 3);
   assert.deepEqual(parseEventHistory(eventHistoryParams(query)), query);
 
   const api = eventHistoryParams(query, true);
   assert.equal(api.get("page_size"), "60");
   assert.equal(api.get("page"), "3");
+  assert.equal(api.get("rule_id"), "ingreso");
   assert.equal(api.has("view"), false);
   const back = new URLSearchParams({ back: eventHistoryHref(query) }).get(
     "back",

@@ -115,3 +115,26 @@ class EventHistoryPaginationTests(TestCase):
                 self.assertEqual(self.client.get(self.url, params).status_code, 400)
         self.assertEqual(self.client.get(f"{self.url}frequencies/", {"page": 1}).status_code, 400)
         self.assertIn(APIClient().get(self.url, {"page": 1}).status_code, (401, 403))
+
+    def test_exact_rule_filter_distinguishes_prefixes_and_preserves_historical_names(self):
+        first, second, third = (uuid.UUID(int=value) for value in (71, 72, 70))
+        exact, other = "ingreso", "ingreso-norte"
+        for pk, rule, name, version in (
+            (first, exact, "Cruce peatonal", 1),
+            (second, other, "Ingreso norte", 1),
+            (third, exact, "Cruce sector carga", 2),
+        ):
+            Event.objects.filter(pk=pk).update(rule_id=rule, rule_version=version, source={
+                "kind": "manual", "filename": "ingreso.mp4",
+                "spatial_configuration": {"rules": [{"rule_id": rule, "name": name}]},
+            })
+        listed = self.get(page=1, source_kind="manual", rule_id=exact)
+        self.assertEqual({row["id"] for row in listed["results"]}, {str(first), str(third)})
+        self.assertEqual(
+            {row["rule_version"]: row["source"]["spatial_configuration"]["rules"][0]["name"]
+             for row in listed["results"]},
+            {1: "Cruce peatonal", 2: "Cruce sector carga"},
+        )
+        response = self.client.get(f"{self.url}frequencies/", {"source_kind": "manual", "rule_id": exact})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["total"], 2)

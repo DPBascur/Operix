@@ -613,7 +613,7 @@ export function HistoricalDashboard({
                   {summary.rules.length > 0 && <IndicatorRanking
                     title="Reglas con eventos"
                     rows={summary.rules.slice(0, 10).map(({ label, name, count }) => ({
-                      key: label, label: name, count, href: historyHref(applied, { search: label }),
+                      key: label, label: name, count, href: historyHref(applied, { rule_id: label }),
                     }))}
                     total={summary.total}
                   />}

@@ -214,6 +214,7 @@ class EventSerializer(serializers.ModelSerializer):
 
 class EventFilterSerializer(serializers.Serializer):
     event_type = serializers.ChoiceField(choices=EVENT_TYPES, required=False)
+    rule_id = serializers.CharField(max_length=64, trim_whitespace=False, required=False)
     zone_id = serializers.CharField(max_length=64, trim_whitespace=False, required=False)
     source_kind = serializers.ChoiceField(choices=("demo", "manual", "unknown", "lab"), required=False)
     camera_id = serializers.RegexField(r"^lab-cam-[0-9]{2}$", required=False)

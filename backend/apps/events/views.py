@@ -186,7 +186,7 @@ class EventClipView(APIView):
 
 def filtered_events(queryset, query_params, *, include_lab=False):
     """Comparte el contrato de filtros y sus límites inclusivos con la lista."""
-    unknown = set(query_params) - {"event_type", "zone_id", "occurred_after", "occurred_before",
+    unknown = set(query_params) - {"event_type", "rule_id", "zone_id", "occurred_after", "occurred_before",
                                     "source_kind", "source_sha256", "camera_id"}
     if unknown:
         raise ValidationError({"filters": f"Parámetros desconocidos: {', '.join(sorted(unknown))}."})
@@ -195,6 +195,8 @@ def filtered_events(queryset, query_params, *, include_lab=False):
     data = filters.validated_data
     if "event_type" in data:
         queryset = queryset.filter(event_type=data["event_type"])
+    if "rule_id" in data:
+        queryset = queryset.filter(rule_id=data["rule_id"])
     if "zone_id" in data:
         queryset = queryset.filter(zone_id=data["zone_id"])
     if "occurred_after" in data:

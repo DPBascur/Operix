@@ -290,6 +290,7 @@ export function EventsTable({ initial }: { initial: EventHistoryQuery }) {
     pending: "Evidencia pendiente", finished: "Evidencia finalizada", legacy: "Evidencia histórica",
   }[filters.evidenceStage] });
   if (filters.zoneId) chips.push({ field: "zoneId", label: `Zona: ${filters.zoneId}` });
+  if (filters.ruleId) chips.push({ field: "ruleId", label: `Regla: ${filters.ruleId}` });
   if (filters.sourceSha256) chips.push({ field: "sourceSha256", label: `Video: ${filters.sourceSha256.slice(0, 12)}…` });
   if (filters.order) chips.push({ field: "order", label: "Más antiguos primero" });
   const filteredEvents = data?.rows ?? [];

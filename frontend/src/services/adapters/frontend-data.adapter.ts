@@ -28,6 +28,7 @@ export interface EventQuery {
   cameraId?: string;
   sourceSha256?: string;
   zoneId?: string;
+  ruleId?: string;
 }
 
 export function eventQueryParams(filters: EventQuery) {
@@ -40,6 +41,7 @@ export function eventQueryParams(filters: EventQuery) {
   if (filters.sourceKind) params.set("source_kind", filters.sourceKind);
   if (filters.sourceSha256) params.set("source_sha256", filters.sourceSha256);
   if (filters.zoneId) params.set("zone_id", filters.zoneId);
+  if (filters.ruleId) params.set("rule_id", filters.ruleId);
   if (filters.cameraId) params.set("camera_id", filters.cameraId);
   return params;
 }

@@ -26,6 +26,7 @@ export function parseEventHistory(params: URLSearchParams): EventHistoryQuery {
   };
   const cameraId = params.get("camera_id");
   const zoneId = params.get("zone_id");
+  const ruleId = params.get("rule_id");
   const sourceSha256 = params.get("source_sha256");
   const eventType = params.get("event_type");
   const sourceKind = params.get("source_kind");
@@ -37,6 +38,7 @@ export function parseEventHistory(params: URLSearchParams): EventHistoryQuery {
       cameraId:
         cameraId && /^lab-cam-[0-9]{2}$/.test(cameraId) ? cameraId : undefined,
       zoneId: zoneId && zoneId.length <= 64 ? zoneId : undefined,
+      ruleId: ruleId && ruleId.length <= 64 ? ruleId : undefined,
       sourceSha256:
         sourceSha256 && /^[a-f0-9]{64}$/.test(sourceSha256)
           ? sourceSha256
@@ -86,6 +88,7 @@ export function eventHistoryParams(
     ["source_kind", filters.sourceKind],
     ["source_sha256", filters.sourceSha256],
     ["zone_id", filters.zoneId],
+    ["rule_id", filters.ruleId],
     ["camera_id", filters.cameraId],
     ["evidence_stage", filters.evidenceStage],
     ["search", filters.search],
