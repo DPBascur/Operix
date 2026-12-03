@@ -1,4 +1,5 @@
 from datetime import timedelta
+from os import utime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -8,6 +9,7 @@ from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.utils.timezone import now
+from operix_engine.rtsp_lab_clips import ClipStore
 from rest_framework.test import APIClient, APITestCase
 
 from apps.analysis.cameras import status_for
@@ -86,6 +88,46 @@ class EventEvidenceStagesTests(APITestCase):
         self.assertEqual(report.status_code, 204)
         self.assertEqual(self.reader.get(detail).data["evidence_status"], "failed")
         self.assertEqual(self.reader.get(detail + "evidence/").status_code, 404)
+
+    def test_operational_clip_expiration_preserves_event_and_png(self):
+        detail = self.register()
+        self.assertEqual(self.upload(self.worker, detail).status_code, 201)
+        event = Event.objects.get()
+        payload = {
+            "analysis_run_id": str(event.analysis_run_id),
+            "frame_index": event.frame_index,
+            "video_timestamp_s": str(event.video_timestamp_s),
+            "source": event.source,
+        }
+        store = ClipStore(self.media, 12, operational=True)
+        with patch("operix_engine.rtsp_lab_clips._encode_clip") as encode:
+            encode.side_effect = lambda path, *_: path.write_bytes(b"test-clip")
+            self.assertEqual(store.save(str(event.pk), payload, [(event.frame_index, b"frame")]), "saved")
+        self.assertEqual(self.worker.post(detail + "evidence-status/", {}, format="json").status_code, 204)
+        before = self.reader.get(detail).json()
+        self.assertEqual(before["evidence_status"], "ready")
+        clip_url = before["evidence_clip"]["url"]
+        response = self.reader.get(clip_url, HTTP_RANGE="bytes=0-3")
+        self.assertEqual(response.status_code, 206)
+        self.assertEqual(b"".join(response.streaming_content), b"test")
+
+        clip = store.root / str(event.pk) / str(event.analysis_run_id) / "clip.mp4"
+        old = (now() - timedelta(days=2)).timestamp()
+        utime(clip, (old, old))
+        with store.evidence_slot() as acquired:
+            self.assertTrue(acquired)
+            self.assertEqual(store.expire(), (0, 0))
+            self.assertTrue(clip.is_file())
+            self.assertEqual(ClipStore(self.media, 12, retention_days=1, operational=True).expire(), (1, 0))
+        self.assertFalse(clip.parent.exists())
+
+        after = self.reader.get(detail).json()
+        self.assertEqual(after, {**before, "evidence_status": "partial", "evidence_clip": None})
+        self.assertEqual(self.reader.get(clip_url).status_code, 404)
+        png = self.reader.get(after["evidence_url"])
+        self.assertEqual(png.status_code, 200)
+        self.assertEqual(b"".join(png.streaming_content), sample_png())
+        self.assertEqual(Event.objects.count(), 1)
 
     def test_abandoned_publication_expires_and_run_recovery_seals_stage(self):
         detail = self.register()
