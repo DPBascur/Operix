@@ -8,7 +8,7 @@ Candidato funcional `ef281a32c7fbc9c4379a19e5ed8adc0165b08b7d`. El corte académ
 | --- | --- |
 | Estado y alcance | [Estado final](01-estado-final.md) · [Objetivos](02-cumplimiento-objetivos.md) · [Versión](16-cierre-version.md) |
 | Arquitectura | [Implementación actual](03-arquitectura-final.md) · [Decisiones](04-decisiones-tecnicas.md) · [Diagramas editables](diagramas/README.md) |
-| Pruebas y evidencia | [Protocolo anterior](05-protocolo-validacion.md) · [Resultados del 29 y 30 de noviembre](06-resultados-funcionales.md) · [Protocolo del 3 de diciembre](17-protocolo-cierre-tecnico.md) · [Cierre técnico y matriz final](../../engine/evidence/ETAPA4-FINAL-VALIDATION.md) · [Figuras](15-inventario-capturas.md) |
+| Pruebas y evidencia | [Protocolo anterior](05-protocolo-validacion.md) · [Resultados del 29 y 30 de noviembre](06-resultados-funcionales.md) · [Protocolo del 3 de diciembre](17-protocolo-cierre-tecnico.md) · [Cierre técnico y matriz final](../../engine/evidence/ETAPA4-FINAL-VALIDATION.md) · [Transferencia a tesis, acumulativo y Backlog](../../engine/evidence/ETAPA4-ACADEMIC-HANDOFF.md) · [Figuras](15-inventario-capturas.md) |
 | Medición | [Reconocimiento](07-resultados-reconocimiento.md) · [Tracking](08-resultados-tracking.md) · [Rendimiento](09-resultados-rendimiento.md) |
 | Operación y gobernanza | [Seguridad y recuperación](10-seguridad-y-persistencia.md) · [Backlog](11-trazabilidad-backlog.md) |
 | Revisión y pendientes | [Retroalimentación](12-retroalimentacion.md) · [Validación profesional](13-validacion-profesional-pendiente.md) · [Límites](14-limitaciones-y-trabajo-futuro.md) |

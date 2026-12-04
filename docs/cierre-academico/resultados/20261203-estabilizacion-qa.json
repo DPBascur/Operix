@@ -1,0 +1,561 @@
+{
+  "date": "2026-12-03",
+  "compose_preflight": {
+    "revision": "8c1cca558f54d68105efdbe0cedbfcca61df5099",
+    "compose_version": "5.5.1",
+    "project": "operix-stage4-close-qa",
+    "configuration": "validated without daemon",
+    "services": [
+      "backend",
+      "frontend",
+      "lab-publisher-01",
+      "lab-publisher-02",
+      "lab-publisher-03",
+      "mediamtx",
+      "postgres"
+    ],
+    "ports": [
+      {
+        "host": "127.0.0.1",
+        "service": "backend",
+        "port": "18186"
+      },
+      {
+        "host": "127.0.0.1",
+        "service": "frontend",
+        "port": "13186"
+      }
+    ],
+    "volumes": [
+      "operix-stage4-close-qa_cache",
+      "operix-stage4-close-qa_lab_ack_01",
+      "operix-stage4-close-qa_lab_ack_02",
+      "operix-stage4-close-qa_lab_ack_03",
+      "operix-stage4-close-qa_lab_control",
+      "operix-stage4-close-qa_media",
+      "operix-stage4-close-qa_postgres_data",
+      "operix-stage4-close-qa_sessions"
+    ],
+    "networks": [
+      {
+        "internal": false,
+        "name": "operix-stage4-close-qa_default"
+      },
+      {
+        "internal": true,
+        "name": "operix-stage4-close-qa_rtsp-lab"
+      }
+    ],
+    "postgres_image": "postgres:17.11-bookworm",
+    "relay_image": "bluenviron/mediamtx:1.21.4-ffmpeg@sha256:1fa0abbefb6f181bf0da075c65a75505ee43bb9996e4a4b5fd30a4ab7dea01e6",
+    "backend_gpu": "nvidia",
+    "bind_mounts_read_only": true,
+    "restart_policies_disabled_for_qa": true,
+    "rtsp_retention_days": 0
+  },
+  "regression": {
+    "revision": "7f26862b8a6c6376c803c321f7abc99965570762",
+    "backend": {
+      "passed": 268,
+      "skipped": 0
+    },
+    "frontend": {
+      "passed": 118,
+      "skipped": 0
+    },
+    "motor": {
+      "passed": 614,
+      "skipped": 3
+    },
+    "lint_status": 0,
+    "typecheck_status": 0,
+    "same_origin_build_status": 0,
+    "migration_check_status": 0,
+    "controlled_cases_sha256": "efd6c764bb4f4ba36478f4a387150990edb8d6203c38c093b82a6828fcc59577",
+    "edge_fixtures": {
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0
+    },
+    "initial_edge_fixture_configuration_failure": "NEXT_PUBLIC_API_BASE_URL inherited from development .env.local; rerun with /api/v1",
+    "edge_postgresql_file_and_restart": {
+      "frames": 301,
+      "detector": "UNIFIED_V7_ONNX_CUDA",
+      "events": 9,
+      "rule_totals": {
+        "Permanencia · Demostración profesional": 2,
+        "Proximidad · Demostración profesional": 5
+      },
+      "media": {
+        "both": 9,
+        "png_only": 0,
+        "clip_only": 0,
+        "neither": 0
+      },
+      "http_roles": {
+        "anonymous": [
+          401,
+          401,
+          401,
+          401
+        ],
+        "viewer": [
+          403,
+          403,
+          403,
+          403
+        ],
+        "safety_lead": [
+          200,
+          200,
+          200,
+          200
+        ],
+        "administrator": [
+          200,
+          200,
+          200,
+          200
+        ]
+      },
+      "recovery": {
+        "active_before": "processing",
+        "same_session_http_after": 404,
+        "events_preserved": 9,
+        "sample_png_and_clip": true
+      }
+    }
+  },
+  "sustained_native_qa": {
+    "revision": "7f26862b8a6c6376c803c321f7abc99965570762",
+    "design": "native individual workers; constant replay; controlled disconnect per feed",
+    "platform": "Windows native, Ryzen 5 5500, RTX 3070 8 GiB",
+    "model_sha256": "138b522d09ac3c6a4e8b14ecf2b94f16dcb963ccc5b657c06d49533e908511fc",
+    "window_requested_s": 1800,
+    "run_wall_including_shutdown_and_database_queries_s": 1812.51,
+    "common_processing_samples_span_s": 1788.56,
+    "sources": [
+      {
+        "camera": "lab-cam-01",
+        "file": "NVIDIA-W026-C02-540p15.mp4",
+        "sha256": "f7828cdbd001f3f8aa62e369f9b20e49611623a4a32f04fb5b94a09ba4112d7f",
+        "hls_init_part_bytes": [
+          682,
+          92863
+        ],
+        "duration_worker_s": 1800.086,
+        "termination_reason": "TIME_LIMIT",
+        "decoded": 26820,
+        "processed": 21344,
+        "capture_counts": {
+          "connections": 2,
+          "decoded": 26820,
+          "sampling_skip": 5364,
+          "queue_drop": 109,
+          "read_failure": 1,
+          "disconnect_drop": 1,
+          "open_failure": 4,
+          "shutdown_drop": 2
+        },
+        "inference_dropped": 0,
+        "configured_input_and_analysis_fps": [
+          15.0,
+          12.0
+        ],
+        "input_fps_active": {
+          "min": 14.92,
+          "median": 15.0,
+          "max": 23.71,
+          "samples": 348
+        },
+        "analysis_fps_active": {
+          "min": 10.4,
+          "median": 12.0,
+          "max": 14.4,
+          "samples": 348
+        },
+        "processing_fps_whole_worker": 11.86,
+        "local_p50_ms_by_sample": {
+          "min": 17.28,
+          "median": 26.29,
+          "max": 40.86,
+          "samples": 348
+        },
+        "local_p95_ms_by_sample": {
+          "min": 21.98,
+          "median": 36.2,
+          "max": 161.82,
+          "samples": 348
+        },
+        "max_queue_depth": 6,
+        "epochs": {
+          "initial": 1,
+          "queue_gap": 35,
+          "arrival_gap": 29,
+          "reconnect": 1
+        },
+        "tracking_resets": 64,
+        "events": {
+          "candidates": 361,
+          "events_submitted": 171,
+          "events_published": 171,
+          "events_duplicate": 0,
+          "events_failed": 0,
+          "events_skipped_quota": 0,
+          "events_skipped_backpressure": 0,
+          "events_skipped_rate_limit": 190,
+          "events_skipped_rate_unavailable": 0,
+          "events_skipped_episode_duplicate": 0,
+          "clips_saved": 171,
+          "clips_existing": 0,
+          "clips_unavailable": 0,
+          "clips_disk_limit": 0,
+          "clips_failed": 0,
+          "clips_storage_busy": 0,
+          "evidence_saved": 171,
+          "evidence_failed": 0,
+          "png_skipped_disk_limit": 0,
+          "evidence_skipped_storage_busy": 0,
+          "evidence_skipped_storage_error": 0,
+          "clips_expired": 0,
+          "evidence_status_attempts": 171,
+          "evidence_status_failed": 0,
+          "evidence_status_ms": 52.17
+        },
+        "db": {
+          "events": 171,
+          "png": 171,
+          "clips": 171,
+          "clip_sha256_matched": 171,
+          "matched_run_and_snapshot": 171
+        },
+        "recovery": {
+          "camera": "lab-cam-01",
+          "requested_at_s": 490.38,
+          "publisher_restarted_at_s": 494.39,
+          "last_baseline_connections": 1,
+          "connections_after": 2,
+          "processing_seen_by_s": 504.51,
+          "upper_bound_after_publisher_restart_s": 10.12,
+          "other_camera_frames_advanced_in_sample_window": {
+            "lab-cam-02": 225,
+            "lab-cam-03": 224
+          }
+        },
+        "edge": {
+          "elapsed_s": 1798.325,
+          "frames": 26910,
+          "presented_fps": 14.96,
+          "max_callback_gap_ms": 4499.9,
+          "fatal_player_errors": 1,
+          "player_reopens": 1
+        }
+      },
+      {
+        "camera": "lab-cam-02",
+        "file": "NVIDIA-W027-C05-540p15.mp4",
+        "sha256": "d66fc95ec271064be526c0d02968d875457c9d5e7d8d5fe9190cd3e1189c7e79",
+        "hls_init_part_bytes": [
+          683,
+          84147
+        ],
+        "duration_worker_s": 1800.074,
+        "termination_reason": "TIME_LIMIT",
+        "decoded": 26816,
+        "processed": 21336,
+        "capture_counts": {
+          "connections": 2,
+          "decoded": 26816,
+          "sampling_skip": 5364,
+          "queue_drop": 114,
+          "read_failure": 1,
+          "disconnect_drop": 1,
+          "open_failure": 4,
+          "shutdown_drop": 1
+        },
+        "inference_dropped": 0,
+        "configured_input_and_analysis_fps": [
+          15.0,
+          12.0
+        ],
+        "input_fps_active": {
+          "min": 14.91,
+          "median": 15.0,
+          "max": 23.68,
+          "samples": 347
+        },
+        "analysis_fps_active": {
+          "min": 10.4,
+          "median": 12.0,
+          "max": 12.2,
+          "samples": 348
+        },
+        "processing_fps_whole_worker": 11.85,
+        "local_p50_ms_by_sample": {
+          "min": 20.89,
+          "median": 27.07,
+          "max": 74.96,
+          "samples": 348
+        },
+        "local_p95_ms_by_sample": {
+          "min": 30.82,
+          "median": 37.27,
+          "max": 208.19,
+          "samples": 348
+        },
+        "max_queue_depth": 6,
+        "epochs": {
+          "initial": 1,
+          "queue_gap": 39,
+          "arrival_gap": 29,
+          "reconnect": 1
+        },
+        "tracking_resets": 65,
+        "events": {
+          "candidates": 897,
+          "events_submitted": 176,
+          "events_published": 176,
+          "events_duplicate": 0,
+          "events_failed": 0,
+          "events_skipped_quota": 0,
+          "events_skipped_backpressure": 3,
+          "events_skipped_rate_limit": 718,
+          "events_skipped_rate_unavailable": 0,
+          "events_skipped_episode_duplicate": 0,
+          "clips_saved": 175,
+          "clips_existing": 0,
+          "clips_unavailable": 0,
+          "clips_disk_limit": 0,
+          "clips_failed": 0,
+          "clips_storage_busy": 0,
+          "evidence_saved": 175,
+          "evidence_failed": 1,
+          "png_skipped_disk_limit": 0,
+          "evidence_skipped_storage_busy": 1,
+          "evidence_skipped_storage_error": 0,
+          "clips_expired": 0,
+          "evidence_status_attempts": 176,
+          "evidence_status_failed": 0,
+          "evidence_status_ms": 38.79
+        },
+        "db": {
+          "events": 176,
+          "png": 175,
+          "clips": 175,
+          "clip_sha256_matched": 175,
+          "matched_run_and_snapshot": 176
+        },
+        "recovery": {
+          "camera": "lab-cam-02",
+          "requested_at_s": 885.38,
+          "publisher_restarted_at_s": 889.38,
+          "last_baseline_connections": 1,
+          "connections_after": 2,
+          "processing_seen_by_s": 899.51,
+          "upper_bound_after_publisher_restart_s": 10.13,
+          "other_camera_frames_advanced_in_sample_window": {
+            "lab-cam-01": 226,
+            "lab-cam-03": 231
+          }
+        },
+        "edge": {
+          "elapsed_s": 1798.325,
+          "frames": 26909,
+          "presented_fps": 14.96,
+          "max_callback_gap_ms": 4499.8,
+          "fatal_player_errors": 1,
+          "player_reopens": 1
+        }
+      },
+      {
+        "camera": "lab-cam-03",
+        "file": "Onal-Dandil-7_tr21.mp4",
+        "sha256": "a373103474bde192774aefeb89142226b5ec4c829a34034620c343fb2422c79d",
+        "hls_init_part_bytes": [
+          683,
+          98342
+        ],
+        "duration_worker_s": 1800.091,
+        "termination_reason": "TIME_LIMIT",
+        "decoded": 26814,
+        "processed": 20891,
+        "capture_counts": {
+          "connections": 2,
+          "decoded": 26814,
+          "sampling_skip": 5363,
+          "queue_drop": 558,
+          "read_failure": 1,
+          "open_failure": 4,
+          "shutdown_drop": 2
+        },
+        "inference_dropped": 0,
+        "configured_input_and_analysis_fps": [
+          15.0,
+          12.0
+        ],
+        "input_fps_active": {
+          "min": 14.93,
+          "median": 15.0,
+          "max": 27.76,
+          "samples": 342
+        },
+        "analysis_fps_active": {
+          "min": 9.6,
+          "median": 12.0,
+          "max": 12.8,
+          "samples": 343
+        },
+        "processing_fps_whole_worker": 11.61,
+        "local_p50_ms_by_sample": {
+          "min": 18.18,
+          "median": 25.89,
+          "max": 160.05,
+          "samples": 343
+        },
+        "local_p95_ms_by_sample": {
+          "min": 30.77,
+          "median": 57.29,
+          "max": 202.9,
+          "samples": 343
+        },
+        "max_queue_depth": 6,
+        "epochs": {
+          "initial": 1,
+          "queue_gap": 237,
+          "arrival_gap": 160,
+          "reconnect": 1
+        },
+        "tracking_resets": 371,
+        "events": {
+          "candidates": 677,
+          "events_submitted": 178,
+          "events_published": 178,
+          "events_duplicate": 0,
+          "events_failed": 0,
+          "events_skipped_quota": 0,
+          "events_skipped_backpressure": 0,
+          "events_skipped_rate_limit": 499,
+          "events_skipped_rate_unavailable": 0,
+          "events_skipped_episode_duplicate": 0,
+          "clips_saved": 177,
+          "clips_existing": 0,
+          "clips_unavailable": 0,
+          "clips_disk_limit": 0,
+          "clips_failed": 0,
+          "clips_storage_busy": 0,
+          "evidence_saved": 177,
+          "evidence_failed": 1,
+          "png_skipped_disk_limit": 0,
+          "evidence_skipped_storage_busy": 1,
+          "evidence_skipped_storage_error": 0,
+          "clips_expired": 0,
+          "evidence_status_attempts": 178,
+          "evidence_status_failed": 0,
+          "evidence_status_ms": 38.21
+        },
+        "db": {
+          "events": 178,
+          "png": 177,
+          "clips": 177,
+          "clip_sha256_matched": 177,
+          "matched_run_and_snapshot": 178
+        },
+        "recovery": {
+          "camera": "lab-cam-03",
+          "requested_at_s": 1280.0,
+          "publisher_restarted_at_s": 1284.0,
+          "last_baseline_connections": 1,
+          "connections_after": 2,
+          "processing_seen_by_s": 1294.14,
+          "upper_bound_after_publisher_restart_s": 10.14,
+          "other_camera_frames_advanced_in_sample_window": {
+            "lab-cam-01": 227,
+            "lab-cam-02": 228
+          }
+        },
+        "edge": {
+          "elapsed_s": 1798.325,
+          "frames": 26903,
+          "presented_fps": 14.96,
+          "max_callback_gap_ms": 4699.8,
+          "fatal_player_errors": 1,
+          "player_reopens": 1
+        }
+      }
+    ],
+    "resources": {
+      "gpu_util_pct": {
+        "min": 0,
+        "median": 36,
+        "max": 74,
+        "samples": 353
+      },
+      "vram_mib": {
+        "min": 1115,
+        "median": 2523,
+        "max": 2675,
+        "samples": 353
+      },
+      "host_cpu_pct": {
+        "min": 18.2,
+        "median": 27.4,
+        "max": 65.9,
+        "samples": 353
+      },
+      "host_used_ram_mib": {
+        "min": 17324.89,
+        "median": 18640.86,
+        "max": 21348.83,
+        "samples": 353
+      },
+      "worker_process_metrics_status": "invalid: sampled venv launchers without descendant processes"
+    },
+    "sample_count": 353,
+    "edge_sample_count": 360,
+    "motor_samples_sha256": "67f2758f03c20137197388fd112d9f45f7235083f8f5b529901f1d2bc1303cd8",
+    "edge_samples_sha256": "ead3d8aa7e3c8d2311a45caccc56cc84866fb2d1cab915c98a92fd720188436e",
+    "listen_check": [
+      {
+        "LocalAddress": "127.0.0.1",
+        "LocalPort": 18882
+      },
+      {
+        "LocalAddress": "127.0.0.1",
+        "LocalPort": 18552
+      }
+    ],
+    "playback_scope": "three direct hls.js players in Edge through QA loopback relay; no managed-playlist transitions or overlay synchronization in this probe",
+    "local_latency_scope": "arrival at the Motor worker to its result; statistical summary of rolling sample percentiles; no camera-to-Edge latency",
+    "methods": {
+      "input_dimensions": [
+        960,
+        540
+      ],
+      "input_fps": 15,
+      "target_analysis_fps": 12,
+      "postgres": "17.11",
+      "mediamtx": "1.21.4",
+      "ffmpeg": "7.1",
+      "onnxruntime_gpu": "1.27.0",
+      "event_rule": "zone_dwell PERSON 0.75 s",
+      "normalized_polygon": [
+        [
+          0.05,
+          0.05
+        ],
+        [
+          0.95,
+          0.05
+        ],
+        [
+          0.95,
+          0.95
+        ],
+        [
+          0.05,
+          0.95
+        ]
+      ]
+    }
+  }
+}

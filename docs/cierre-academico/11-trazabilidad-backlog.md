@@ -1,6 +1,10 @@
 # Trazabilidad del Product Backlog
 
-Última copia localizada. V0.15, hojas **Backlog General**, **Trazabilidad** y **Reuniones**. La [propuesta CSV](tablas/backlog-v015.csv) preserva el número de fila, descripción, requisitos y criterio de aceptación de las once tareas de cierre. El hash de la fuente está registrado en [fuentes cuantitativas](resultados/fuentes-cuantitativas.json). El libro original conserva macros, fórmulas, estructura e historial.
+La [conciliación vigente de V0.16](../../engine/evidence/ETAPA4-ACADEMIC-HANDOFF.md#conciliación-de-las-once-actividades-de-etapa-4) utiliza la revisión académica `a33fd7a` y conserva los criterios literales de las once tareas. El corte oficial tiene cuatro completadas. La propuesta cambia solo OP-76 de pendiente a en progreso. Las actividades con dependencias académicas u operacionales siguen sujetas a sus criterios originales.
+
+## Antecedente V0.15
+
+La [propuesta CSV de V0.15](tablas/backlog-v015.csv) conserva el número de fila, descripción, requisitos y criterio de aceptación de las once tareas de ese corte. El hash de su fuente está registrado en [fuentes cuantitativas](resultados/fuentes-cuantitativas.json).
 
 | Propuesta | Tareas |
 | --- | --- |
@@ -8,4 +12,4 @@
 | Parcialmente completado | OP-74 (PERSON), OP-76 (ocupante), OP-77 (acceso y retención), OP-78 (recuperación activa), OP-81 (retroalimentación), OP-83 (resultados finales) |
 | Implementado, pendiente de validación | OP-82 (protocolo final y aprobación contextual) |
 
-Los estados de la propuesta corresponden a la evidencia disponible. La hoja original conserva los estados del corte V0.15. Una demo funcional con resultados favorables no satisface por sí sola una tarea que exige revisión o verdad de referencia.
+La tabla conserva la propuesta histórica. La hoja original de ese corte conserva sus estados.
