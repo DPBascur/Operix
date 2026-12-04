@@ -1,0 +1,4 @@
+occupant on own truck exclude= False candidates= 1 reason= None
+occupant on own truck exclude= True candidates= 0 reason= possible_occupant
+adjacent third party projected into cabin; same velocity exclude= False candidates= 1 reason= None
+adjacent third party projected into cabin; same velocity exclude= True candidates= 0 reason= possible_occupant

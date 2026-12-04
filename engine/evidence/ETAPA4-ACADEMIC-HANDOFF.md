@@ -1,5 +1,19 @@
 # Transferencia académica de Etapa 4
 
+## Conciliación aprobada del 4 de diciembre de 2026
+
+El cierre académico V0.18 acredita **7/11 actividades de Etapa 4 (63,64 %)** y **15/18 criterios de implementación (83,33 %)**. Se completan OP-74, OP-75 y OP-84. Permanecen en progreso OP-76, OP-77, OP-78 y OP-82. Los recuentos y propuestas del 3 de diciembre que figuran más abajo corresponden al corte anterior.
+
+El candidato funcional sigue en `34cde81b7179433914f06bcef42396a96b7ea982`. Se ejecutaron con ese código ByteTrack sobre MOT17, el contraejemplo de ocupación y la comprobación de acceso y retención con PostgreSQL aislado. El registro de la regresión anterior conserva `7f26862` como revisión de ejecución. La actualización de diciembre 4 agrega evidencias y documentación.
+
+- OP-74 define un protocolo prospectivo con Construction-PPE para desarrollo y BAuA v2 como reserva externa para PERSON. Falta comprobar el solapamiento antes de ejecutar. Los detectores congelados se conservaron.
+- OP-75 reporta HOTA 36,15 %, MOTA 36,76 % e IDF1 43,98 % combinados, con 114 cambios de ID y 188 fragmentaciones. Se usaron dos escenas urbanas, GT temporal anotado y detecciones FRCNN. Sigue pendiente medir tracking industrial con detectores propios.
+- OP-76 conserva el filtro desactivado por defecto. Con exclusión activa, el contraejemplo de un tercero con las mismas observaciones 2D de un ocupante pierde su candidato.
+- OP-77 conserva expediente, PNG y límites de acceso tras expirar un clip RTSP elegible. La revisión por responsables continúa pendiente. El mismo ID activo sigue sin recuperarse en OP-78. OP-82 mantiene pendiente la aprobación previa del protocolo completo.
+- OP-84 acredita la redacción revisada con la pauta. Los datos de comisión, firmas y evaluación siguen sujetos a confirmación institucional.
+
+[Evidencias, datos y reproducción](../../docs/cierre-academico/conciliacion-v018/README.md) · [Matriz con criterios literales](../../docs/cierre-academico/conciliacion-v018/matriz.md).
+
 La rama `dev` conserva el candidato inicial `8c1cca558f54d68105efdbe0cedbfcca61df5099`. La revisión de regresión de esta fase es `7f26862b8a6c6376c803c321f7abc99965570762`. El cambio de código posterior a la base es una prueba Django de expiración de clips. La actualización de la guía Docker precisa cómo preparar la imagen de V7. La revisión documental que contiene esta transferencia es el corte para entrega. El sistema de demostración y sus datos quedan fuera de la intervención.
 
 El prototipo procesa video, aplica reglas configurables y conserva los resultados respaldados por medios protegidos. La precisión de episodios se estima dentro del ensayo controlado. Faltan anotaciones independientes para estimarla en grabaciones operacionales. La revisión profesional del 1 de diciembre dio un visto bueno al prototipo mostrado. La aprobación de umbrales, responsabilidades de retención y un eventual piloto de terreno siguen siendo decisiones separadas.

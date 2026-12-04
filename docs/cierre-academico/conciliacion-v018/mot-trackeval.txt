@@ -1,0 +1,40 @@
+Error importing BURST due to missing underlying dependency: No module named 'pycocotools'
+
+CLEAR Config:
+THRESHOLD            : 0.5
+PRINT_CONFIG         : True
+
+Identity Config:
+THRESHOLD            : 0.5
+PRINT_CONFIG         : True
+
+Evaluating 1 tracker(s) on 2 sequence(s) for 1 class(es) on MotChallenge2DBox dataset using the following metrics: HOTA, CLEAR, Identity, Count
+
+
+Evaluating operix
+
+1 eval_sequence(MOT17-02-FRCNN, operix)                                  0.5114 sec
+2 eval_sequence(MOT17-05-FRCNN, operix)                                  0.5288 sec
+
+All sequences for operix finished in 1.04 seconds
+
+HOTA: operix-pedestrian            HOTA      DetA      AssA      DetRe     DetPr     AssRe     AssPr     LocA      OWTA      HOTA(0)   LocA(0)   HOTALocA(0)
+MOT17-02-FRCNN                     33.177    29.606    37.33     30.325    86.394    38.473    87.408    87.614    33.61     37.7      84.949    32.026
+MOT17-05-FRCNN                     42.816    40.323    45.548    41.978    81.954    52.209    73.467    84.232    43.722    53.543    80.443    43.072
+COMBINED                           36.147    32.523    40.305    33.486    84.831    43.315    82.952    86.442    36.713    42.581    83.359    35.495
+
+CLEAR: operix-pedestrian           MOTA      MOTP      MODA      CLR_Re    CLR_Pr    MTR       PTR       MLR       sMOTA     CLR_TP    CLR_FN    CLR_FP    IDSW      MT        PT        ML        Frag
+MOT17-02-FRCNN                     32.549    86.402    32.862    33.981    96.811    9.6774    38.71     51.613    27.929    6314      12267     208       58        6         24        32        106
+MOT17-05-FRCNN                     48.07     82.015    48.88     50.051    97.714    10.526    51.88     37.594    39.069    3462      3455      81        56        14        69        50        82
+COMBINED                           36.76     84.849    37.207    38.34     97.129    10.256    47.692    42.051    30.951    9776      15722     289       114       20        93        82        188
+
+Identity: operix-pedestrian        IDF1      IDR       IDP       IDTP      IDFN      IDFP
+MOT17-02-FRCNN                     39.629    26.769    76.265    4974      13607     1548
+MOT17-05-FRCNN                     54.436    41.159    80.356    2847      4070      696
+COMBINED                           43.984    30.673    77.705    7821      17677     2244
+
+Count: operix-pedestrian           Dets      GT_Dets   IDs       GT_IDs
+MOT17-02-FRCNN                     6522      18581     93        62
+MOT17-05-FRCNN                     3543      6917      95        133
+COMBINED                           10065     25498     188       195
+TrackEval: 12c8791b303e0a0b50f753af204249e622d0281a frames: {'MOT17-02-FRCNN': 600, 'MOT17-05-FRCNN': 837} NumPy: 2.4.0 SciPy: 1.15.3
