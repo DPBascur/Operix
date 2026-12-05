@@ -1,5 +1,7 @@
 # Operix Frontend
 
+[Versión académica de Etapa 4, arquitectura y recorridos vigentes](../README.md).
+
 Interfaz de Operix para análisis de video, revisión de eventos e histórico, con autenticación de Django y autorización por rol.
 
 ## Requisitos
@@ -160,7 +162,7 @@ Los tokens se exponen mediante variables CSS y `@theme inline`, por ejemplo `bg-
 
 ## Estado de integración
 
-La [captura actual](../assets/demo/v0.2.0/README.md) corresponde al build de
+La [captura histórica de Etapa 3](../assets/demo/v0.2.0/README.md) corresponde al build de
 producción con API real y base de demo aislada. No confundirla con la API fixture
 de regresión browser; la revisión visual histórica se resume más abajo.
 

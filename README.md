@@ -1,12 +1,60 @@
 # Operix
 
-**Análisis preventivo de video industrial para revisión humana.** Operix ayuda a revisar interacciones entre personas, montacargas y zonas de trabajo sin tener que recorrer manualmente toda una grabación. Es un prototipo de Trabajo de Título de Ingeniería Civil en Informática de la Universidad Católica de Temuco.
+Operix es un sistema inteligente para el análisis preventivo de riesgos operacionales mediante visión artificial. Integra detección de objetos, seguimiento multiobjeto, análisis espacio-temporal y reglas operacionales configurables para transformar secuencias de video en eventos estructurados, asociados a metadatos y evidencia visual para revisión humana.
 
-La **percepción** detecta objetos, los sigue y obtiene observaciones de posición, movimiento y tiempo. La **regla operacional** evalúa esas observaciones contra una condición configurada, como proximidad o permanencia. Si se satisface la condición, Operix registra un evento con su contexto y la evidencia disponible. La interpretación de lo ocurrido corresponde a quien revisa el expediente.
+> La IA percibe el entorno; las reglas interpretan el contexto.
 
-![Resumen operativo de Operix con eventos persistidos y filtros de procedencia](assets/demo/current/dashboard.jpg)
+**Etapa 4 · Versión académica del prototipo · Corte del 4 de diciembre de 2026**
 
-## Demostraciones
+![Resumen operativo de Operix con historial de eventos y filtros por procedencia](assets/demo/current/dashboard.jpg)
+
+## Problema abordado
+
+Revisar manualmente horas de video dificulta localizar interacciones breves entre personas, equipos y zonas de trabajo. Operix organiza observaciones en expedientes y conserva la regla y su versión para que el equipo de seguridad pueda revisar qué condición se registró y en qué contexto.
+
+## Características principales
+
+- Análisis de archivos con vista previa y salida anotada. Monitoreo RTSP concurrente, playlists de laboratorio y reproducción LL-HLS con detecciones y distancias sincronizadas.
+- Seguimiento ByteTrack, zonas por fuente y reglas de proximidad, permanencia, ingreso observado y coexistencia. Calibración del plano del suelo mediante referencias manuales o patrones ArUco compatibles.
+- Eventos vinculados al escenario, observaciones y configuración efectiva, con PNG y clip cuando están disponibles. Historial paginado e indicadores filtrables basados en PostgreSQL.
+- Catálogo autorizado, gestión de cámaras, acceso por roles y permisos aplicados a expedientes, medios y video. Presupuestos de almacenamiento y retención optativa de clips elegibles.
+
+## Arquitectura del sistema
+
+En Compose, Django coordina los workers del Motor y conserva configuración, sesiones de usuario y eventos en PostgreSQL. Los medios se guardan en un volumen privado. Next.js sirve la interfaz y un proxy del mismo origen para API y medios protegidos. El laboratorio agrega emisores FFmpeg y MediaMTX. En modo nativo se conservan las mismas responsabilidades.
+
+```mermaid
+flowchart LR
+    F[Archivo] --> M[Motor de análisis]
+    R[Fuente RTSP] --> M
+    R --> T[MediaMTX]
+    M --> B[Django REST]
+    B --> P[(PostgreSQL)]
+    B --> E[PNG y clips privados]
+    B --> W[Next.js]
+    T -->|LL-HLS protegido por el proxy web| W
+    W --> N[Navegador]
+```
+
+[Arquitectura implementada](docs/cierre-academico/03-arquitectura-final.md) · [Diseño conceptual e histórico](docs/architecture/README.md).
+
+## Flujo de procesamiento
+
+1. El Motor decodifica el video, ejecuta el detector y asocia observaciones con ByteTrack dentro de cada ejecución.
+2. La geometría de la fuente permite estimar posición y distancia. Una escala física confirmada y una calibración válida habilitan metros aproximados. En su ausencia, `norm.` expresa distancia en coordenadas de imagen.
+3. El Motor evalúa la regla versionada sobre observaciones efectivas. El evento conserva la configuración y el contexto. Las posiciones interpoladas en el navegador sirven a la visualización.
+4. Django registra el evento y habilita la consulta autorizada del expediente y sus medios. Los indicadores cuentan condiciones registradas para revisión humana.
+
+## Perfiles de detección
+
+| Perfil | Uso en la configuración de Etapa 4 |
+| --- | --- |
+| **UNIFIED V7** | Detector unificado basado en YOLO11m, con ONNX Runtime CUDA para grabaciones reales y RTSP. Conserva `PALLET_JACK` como categoría experimental de percepción. |
+| **LEGACY_DUAL** | YOLO11m COCO para PERSON y especialista FORKLIFT v2 con PyTorch. Se usa en las simulaciones configuradas y está disponible como perfil de recuperación. |
+
+Los checkpoints y modelos ONNX se preparan fuera de Git y se montan en solo lectura. [Pesos y configuración](deployment/docker/README.md#gpu-y-perfiles-del-motor) · [Recuperación a LEGACY_DUAL](deployment/rtsp-lab/README.md#recuperar-legacy_dual).
+
+## Capturas y demostraciones
 
 | Recorrido | Qué muestra |
 | --- | --- |
@@ -56,62 +104,63 @@ Extracto del clip de un evento de Cámara 01, emitida en el laboratorio a partir
 
 Las capturas proceden de Edge en la instancia local o QA. Los conteos corresponden al corte de cada captura. Las grabaciones de las simulaciones A/B/C son sintéticas; las grabaciones industriales del catálogo tienen procedencia independiente. [Créditos y modificaciones del material visual](THIRD_PARTY_NOTICES.md#material-visual-de-la-demostración-actual).
 
-## Qué incluye
+## Tecnologías
 
-- **Detección y seguimiento** de personas y equipos con identificadores temporales por ejecución. Variables de posición, duración, movimiento y distancia. El asistente admite referencias manuales y ArUco para calibrar un plano del suelo.
-- **Zonas y reglas versionadas** por fuente, para permanencia, proximidad, ingreso observado y coexistencia. El evento conserva la configuración efectiva y observaciones de su ejecución.
-- **Expedientes** con PNG y clip cuando están disponibles. El historial paginado y los indicadores se consultan en PostgreSQL y pueden filtrarse por período, tipo y procedencia.
-- **Fuentes, cámaras y acceso** con catálogo autorizado, playlists de laboratorio y sesiones de usuario. Django aplica permisos de administrador, responsable de seguridad y visualizador. [Permisos y recuperación](docs/cierre-academico/10-seguridad-y-persistencia.md).
-
-## Arquitectura implementada
-
-| Componente | Papel |
+| Capa | Tecnologías |
 | --- | --- |
-| **Next.js, React, TypeScript** | Interfaz, reproductor y proxy de mismo origen para API y medios protegidos. |
-| **Django REST y PostgreSQL** | Identidad, permisos, sesiones, configuración y eventos. Los PNG y clips se guardan en un volumen privado. |
-| **Motor Python, OpenCV, ByteTrack** | Decodifica, ejecuta inferencia y tracking, evalúa geometría y reglas, y publica los eventos. El candidato usa **UNIFIED V7 con ONNX Runtime CUDA** para grabaciones reales y RTSP, y **LEGACY_DUAL con PyTorch** para simulaciones. |
-| **FFmpeg y MediaMTX** | Emiten videos del catálogo por RTSP y distribuyen LL-HLS. El navegador alinea las observaciones del Motor con la emisión y el fotograma presentado. |
+| Web | Next.js, React, TypeScript, Tailwind CSS, hls.js |
+| API y persistencia | Django REST Framework, PostgreSQL |
+| Visión | Python 3.12, OpenCV, YOLO11, ByteTrack, PyTorch, ONNX Runtime CUDA |
+| Video y entorno | RTSP, MediaMTX, FFmpeg, LL-HLS, Docker Compose |
 
-[Arquitectura implementada y diagramas](docs/cierre-academico/03-arquitectura-final.md) · [Arquitectura conceptual y ADR históricos](docs/architecture/README.md).
+## Requisitos e instalación
 
-## Instalar y ejecutar
-
-El estado funcional de referencia es [`ef281a3`](https://github.com/DPBascur/Operix/commit/ef281a32c7fbc9c4379a19e5ed8adc0165b08b7d). Para una instalación nueva, usa Docker con Compose. En Windows, la ruta validada con GPU usa Docker Desktop, WSL2 y un controlador NVIDIA compatible con CUDA 13. La RTX 3070 de 8 GiB y el Ryzen 5 5500 son el equipo medido.
+Para una instalación nueva en Windows, usa Git, PowerShell y Docker Desktop con Compose en modo de contenedores Linux. El siguiente recorrido inicia la infraestructura, permite crear una cuenta y verificar el acceso.
 
 ```powershell
 git clone https://github.com/DPBascur/Operix.git
 cd Operix
-git switch dev
-Copy-Item .env.docker.example .env
-# Editar .env con una contraseña de PostgreSQL y una DJANGO_SECRET_KEY propias.
+if (-not (Test-Path .env)) { Copy-Item .env.docker.example .env }
+# Completar OPERIX_DOCKER_DB_PASSWORD y OPERIX_DOCKER_SECRET_KEY en .env.
 docker compose config --quiet
 docker compose up -d --build --wait
 docker compose exec backend python manage.py createsuperuser
 ```
 
-Abre [Operix local](http://127.0.0.1:13000) e inicia sesión. El Compose base permite verificar infraestructura y acceso sin reservar GPU. Para ejecutar análisis desde la web se requiere la sobrecapa GPU y los pesos autorizados fuera de Git. LEGACY_DUAL necesita los checkpoints PERSON y FORKLIFT; V7 requiere además su conjunto de artefactos ONNX verificados. Se montan en solo lectura.
+Entra en [Operix local](http://127.0.0.1:13000). Las guías de [Backend](backend/README.md), [Frontend](frontend/README.md) y [Motor](engine/README.md) incluyen la alternativa nativa.
 
-- [Docker, GPU, pesos y comprobaciones](deployment/docker/README.md).
-- [RTSP, catálogo, sobrecapas y retorno a LEGACY_DUAL](deployment/rtsp-lab/README.md).
-- [Ejecución nativa del Motor](engine/README.md#entorno-local), [Backend](backend/README.md#requisitos-y-configuración) y [Frontend](frontend/README.md#instalación-y-ejecución).
+## Configuración de Docker y GPU
 
-PostgreSQL, los medios y las configuraciones persistentes se respaldan juntos. Las sesiones de análisis de archivo son temporales. Conserva los volúmenes de una instalación existente. El acceso remoto de demostración usa una red privada y el mismo origen web, con autenticación y permisos; PostgreSQL y MediaMTX quedan fuera de la exposición remota. [Despliegue y seguridad](deployment/docker/README.md).
+El Compose base permite comprobar infraestructura y acceso sin reservar GPU. Para análisis real, configura un controlador NVIDIA compatible con CUDA 13, WSL2 en Windows o NVIDIA Container Toolkit en Linux, y los montajes de modelos de la sobrecapa GPU. V7 requiere la imagen con ONNX Runtime GPU y los artefactos ONNX correspondientes. El equipo de referencia fue una RTX 3070 de 8 GiB y un Ryzen 5 5500.
 
-## Evidencia y límites del candidato
+Sigue la [guía de Docker, GPU y pesos](deployment/docker/README.md) y el [orden de sobrecapas del laboratorio RTSP](deployment/rtsp-lab/README.md). Usa un proyecto Compose separado para QA y conserva los volúmenes de las instalaciones existentes. PostgreSQL y los servicios internos permanecen en redes privadas.
 
-| Tipo de validación | Resultado |
+## Resultados experimentales
+
+| Ensayo | Resultado y alcance |
 | --- | --- |
-| **Funcional** | Cierre del 3 de diciembre en QA nativo: Motor **614 aprobadas y 3 omitidas**, Backend **267/267** con PostgreSQL, Frontend **118/118** y navegador con fixture **5/5**. Pasaron lint, TypeScript y build. Las omisiones del Motor corresponden a dos muestras optativas y una prueba POSIX. [Pruebas y reproducción](engine/evidence/ETAPA4-FINAL-VALIDATION.md#regresión-y-evidencia-reproducible). |
-| **CUDA y persistencia** | Archivo autorizado: **301 fotogramas y 9 expedientes con PNG y clip** en QA nativo el 3 de diciembre. El Backend recuperó los expedientes tras un corte. La sesión de análisis interrumpida devolvió 404. [Archivo y recuperación](engine/evidence/ETAPA4-FINAL-VALIDATION.md#recorridos-reales-y-recuperación) · [Respaldo histórico](docs/cierre-academico/10-seguridad-y-persistencia.md). |
-| **Rendimiento de laboratorio** | Corrida de 30 min, tres fuentes grabadas de 540p a 15 FPS. Medianas de análisis activo **12 / 12 / 10,2 FPS** por cámara. El p95 local típico fue **53,27 / 51,69 / 47,37 ms**, de llegada al worker a resultado. La presentación LL-HLS, los descartes y las transiciones se midieron por separado. [Método y resultados](docs/cierre-academico/09-resultados-rendimiento.md). |
-| **Percepción y validación contextual** | La detección depende de la escala, el encuadre y la oclusión. Se conocen omisiones y falsos positivos sobre maquinaria fija; PALLET_JACK es experimental. La revisión del **1 de diciembre de 2026** fue favorable al prototipo demostrado. La validación en terreno y la aprobación de umbrales siguen pendientes. [Revisión profesional](docs/cierre-academico/13-validacion-profesional-pendiente.md) · [Evaluación por muestra](docs/cierre-academico/07-resultados-reconocimiento.md). |
+| Reconocimiento de montacargas | F1 **0,500** para LEGACY_DUAL, **0,786** para V3 y **0,800** para V7. Muestra diagnóstica Vidal RGB consultada durante el desarrollo, con 33 imágenes y 14 instancias anotadas. [Reconocimiento](docs/cierre-academico/07-resultados-reconocimiento.md) |
+| Reglas | **13 de 16** episodios de referencia correctamente identificados y tres sin cobertura suficiente. F1 **1,00** calculado exclusivamente sobre el subconjunto evaluable. [Ensayo controlado](engine/evidence/ETAPA4-FINAL-VALIDATION.md#resultados-nuevos-de-reglas-y-seguimiento) |
+| Seguimiento | **HOTA 36,15 %**, **MOTA 36,76 %** e **IDF1 43,98 %** con el adaptador ByteTrack y las detecciones FRCNN oficiales de dos escenas urbanas MOT17. [Configuración y resultados](docs/cierre-academico/conciliacion-v018/README.md#op-75--bytetrack-con-referencia-temporal-mot17) |
+| Rendimiento | Tres fuentes RTSP durante 30 minutos en QA nativo Windows. **63.571** fotogramas procesados, **525** expedientes, **523** PNG y **523** clips. Las latencias del worker se miden desde la llegada al Motor. [Resultados sostenidos](engine/evidence/ETAPA4-FINAL-VALIDATION.md#resultados-sostenidos-de-tres-fuentes) |
 
-`norm.` representa distancia de imagen. Los metros aproximados requieren una calibración física válida. Las cajas interpoladas sirven para visualización; las reglas usan observaciones del Motor. Los indicadores cuentan condiciones registradas. Los resultados de laboratorio tienen el alcance del equipo, la configuración y las fuentes ensayadas.
+Cada resultado conserva su entorno y revisión. La corrida Docker del 29 de noviembre corresponde a un corte anterior del software. [Índice de evidencia](docs/cierre-academico/00-indice-evidencias.md).
 
-## Documentación y licencias
+## Limitaciones conocidas
 
-[Producto](PRODUCT.md) · [Diseño](DESIGN.md) · [Notas de versión](RELEASE_NOTES.md) · [Cierre académico](docs/cierre-academico/00-indice-evidencias.md) · [Evidencia técnica e hitos](engine/evidence/README.md) · [PoC v0.1.0](assets/demo/README.md).
+- Siguen pendientes la evaluación industrial independiente, la verificación física de distancias y la aprobación previa del protocolo operacional completo. La revisión profesional del 1 de diciembre valoró el prototipo demostrado.
+- Persisten omisiones y falsos positivos de reconocimiento. La opción experimental de exclusión de ocupantes está desactivada porque puede confundir un ocupante con un tercero próximo. [Caso de prueba](docs/cierre-academico/conciliacion-v018/README.md#op-76--ocupación-y-terceros)
+- El sistema conserva los expedientes persistidos tras un reinicio. La reanudación de una sesión activa sigue pendiente. Los controles de acceso y retención tienen pruebas técnicas y requieren revisión de los responsables operacionales.
+- El candidato requiere comprobar construcción y ejecución completa en Docker. Queda pendiente medir de extremo a extremo desde la fuente hasta la disponibilidad del evento. Los resultados de laboratorio tienen el alcance de las fuentes y del hardware ensayados.
 
-Código de Operix bajo **AGPL-3.0-or-later**. Los materiales de terceros mantienen sus licencias: **CC BY 4.0** para los dos extractos actuales y **OpenMDW-1.1** para el material sintético NVIDIA del PoC. [Licencia](LICENSE) · [Atribuciones](THIRD_PARTY_NOTICES.md) · [Aviso del material sintético](third_party/nvidia-warehouse-dataset/NOTICE.md).
+## Documentación académica
 
-**El candidato de cierre sigue en `dev`.** La promoción a `main` y la release final requieren autorización expresa. [Cierre técnico y conciliación](engine/evidence/ETAPA4-FINAL-VALIDATION.md).
+La revisión técnica de referencia evaluada es [`34cde81`](https://github.com/DPBascur/Operix/commit/34cde81b7179433914f06bcef42396a96b7ea982). La publicación incorpora las [evidencias del 4 de diciembre](docs/cierre-academico/conciliacion-v018/README.md) y el [protocolo prospectivo para PERSON](engine/evidence/PERSON-INDEPENDENT-HOLDOUT-PROTOCOL.md). La tesis, el acumulativo y el Product Backlog corresponden a la [entrega académica V0.19](https://github.com/DPBascur/Operix-TT-Informe/tree/45a55c7903b8e0de361298ed272ded2ffd0b6e3e). V0.19 identifica los documentos y v0.3.0 la publicación del repositorio técnico.
+
+[Notas de versión](RELEASE_NOTES.md) · [Producto](PRODUCT.md) · [Diseño](DESIGN.md) · [Evidencia del Motor](engine/evidence/README.md).
+
+## Autor y licencia
+
+Trabajo de Título de **Daniel Felipe Peña Bascur**, Ingeniería Civil en Informática, Universidad Católica de Temuco, con la guía de Luis Alberto Caro.
+
+El código propio se distribuye bajo [AGPL-3.0-or-later](LICENSE). Los recursos de terceros conservan las licencias indicadas en las [atribuciones](THIRD_PARTY_NOTICES.md).

@@ -1,8 +1,32 @@
 # Notas de release
 
-## v0.2.0 — Candidato para demostración y revisión profesional
+## v0.3.0 — Etapa 4 · Versión académica del prototipo
 
-Estado funcional demostrado en `ef281a32c7fbc9c4379a19e5ed8adc0165b08b7d`. La revisión profesional del 1 de diciembre de 2026 fue favorable al prototipo mostrado. El cierre posterior verifica la consulta exacta por regla y sus límites. La promoción a `main` y cualquier nueva etiqueta o release requieren autorización. [Informe de cierre](engine/evidence/ETAPA4-FINAL-VALIDATION.md).
+Vinculada a la [entrega académica V0.19](https://github.com/DPBascur/Operix-TT-Informe/tree/45a55c7903b8e0de361298ed272ded2ffd0b6e3e). La revisión técnica de referencia es [34cde81](https://github.com/DPBascur/Operix/commit/34cde81b7179433914f06bcef42396a96b7ea982). Se incluyen los resultados complementarios del 4 de diciembre, con sus revisiones y entornos. Las versiones internas de los paquetes se conservan según el candidato ensayado.
+
+### Funcionalidades incorporadas desde Etapa 3
+
+- V7 con ONNX Runtime CUDA para video industrial y monitoreo. LEGACY_DUAL para simulaciones y recuperación. Seguimiento ByteTrack por ejecución.
+- RTSP concurrente, playlists de laboratorio, MediaMTX y reproducción LL-HLS con overlays sincronizados. Análisis de archivos con video anotado.
+- Zonas y reglas versionadas, calibración manual y ArUco, distancia de imagen y estimación métrica aproximada cuando hay referencias físicas válidas.
+- Expedientes en PostgreSQL con medios protegidos, historial e indicadores. Roles, sesiones, cuotas de almacenamiento y retención optativa de clips elegibles.
+
+### Resultados documentados
+
+- Vidal RGB, 33 imágenes y 14 instancias de montacargas. F1 de 0,500 (dual), 0,786 (V3) y 0,800 (V7).
+- Reglas, 13 de 16 episodios identificados y tres con cobertura insuficiente. F1 de 1,00 para los evaluables.
+- MOT17 con detecciones oficiales FRCNN, HOTA 36,15 %, MOTA 36,76 %, IDF1 43,98 %. Dos escenas urbanas.
+- QA nativo Windows, tres fuentes RTSP durante 30 minutos. 63.571 fotogramas procesados, 525 expedientes, 523 PNG y 523 clips.
+
+### Requisitos y alcance
+
+[Instalación](README.md#requisitos-e-instalación) · [Docker, GPU y pesos externos](deployment/docker/README.md) · [Laboratorio y recuperación](deployment/rtsp-lab/README.md) · [Evidencia experimental](docs/cierre-academico/00-indice-evidencias.md).
+
+Siguen pendientes la evaluación industrial independiente, la verificación física de distancias, la distinción fiable de ocupantes y terceros, la recuperación de sesiones activas, la revisión operacional de acceso y retención, la aprobación previa del protocolo completo, la construcción y ejecución de la revisión final en Docker y la medición de extremo a extremo de la latencia. Los resultados RTSP corresponden a grabaciones reproducidas en laboratorio.
+
+## Antecedente · Candidato para demostración y revisión profesional
+
+Estado funcional demostrado en `ef281a32c7fbc9c4379a19e5ed8adc0165b08b7d`. La revisión profesional del 1 de diciembre de 2026 fue favorable al prototipo mostrado. El cierre posterior verifica la consulta exacta por regla y sus límites. [Informe de cierre](engine/evidence/ETAPA4-FINAL-VALIDATION.md).
 
 La instancia local de demostración usa **UNIFIED V7** con ONNX Runtime CUDA
 para grabaciones reales y monitoreo. **LEGACY_DUAL** analiza las simulaciones
@@ -90,7 +114,6 @@ No existe una única versión global compartida entre componentes:
 - `engine/src/operix_engine/__init__.py`: constante pública que debe concordar.
 - `frontend/package.json`: versión propia de la aplicación Web.
 
-Las tres fuentes activas declaran **0.2.0** como versión candidata. La promoción
-a main y el tag permanecen pendientes de autorización tras aprobar el gate final.
+En el corte de Etapa 3 esas tres fuentes declaraban **0.2.0**.
 La ruta `/api/v1` es versión del contrato API y no cambia por este release.
 El tag anotado v0.1.0 conserva su objetivo histórico.

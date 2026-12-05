@@ -1,5 +1,7 @@
 # Motor de análisis de video
 
+[Versión académica de Etapa 4, arquitectura y recorridos vigentes](../README.md).
+
 Componente de Operix Architecture v1.0 que transforma video en resultados de análisis. La regla inicial emite candidatos transitorios. Un replay de tracks y una prueba local integrada desde video pueden publicarlos opcionalmente por HTTP hacia el Backend, que gestiona su persistencia.
 
 > La IA percibe el entorno; las reglas interpretan el contexto.
@@ -16,7 +18,7 @@ Posteriormente se seleccionó **YOLO11M_COCO_PERSON** para análisis diferido,
 mediante comparación sobre datos de desarrollo. Esta selección no constituye
 validación independiente final ni PERSON v2, que sigue diferido.
 El historial y la decisión se conservan en la [auditoría de Etapa 4](evidence/ETAPA4-TECHNICAL-AUDIT.md).
-La [demo actual](../assets/demo/v0.2.0/README.md) documenta la configuración
+La [demo histórica de Etapa 3](../assets/demo/v0.2.0/README.md) documenta la configuración
 demostrativa explícita y el flujo integrado; los experimentos OP-34/60/61 de
 secciones posteriores conservan sus modelos y resultados históricos.
 

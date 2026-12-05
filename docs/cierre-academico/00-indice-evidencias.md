@@ -2,7 +2,7 @@
 
 Candidato funcional `ef281a32c7fbc9c4379a19e5ed8adc0165b08b7d`. El corte académico anterior `0202bbae0ae7acaa7b95ab2e09d9bcd411cfd5cb` se conserva como origen de las capturas, tablas y pruebas fechadas del 29 de noviembre. Las verificaciones del 30 de noviembre se registran en los resultados funcionales y de persistencia.
 
-[Abrir OPERIX_CIERRE_ACADEMICO.md](OPERIX_CIERRE_ACADEMICO.md).
+La entrega V0.19 toma [34cde81](https://github.com/DPBascur/Operix/commit/34cde81b7179433914f06bcef42396a96b7ea982) como revisión técnica de referencia. La [conciliación del 4 de diciembre](conciliacion-v018/README.md) incorpora MOT17 y el protocolo prospectivo de PERSON. [Informe de cierre](OPERIX_CIERRE_ACADEMICO.md) · [Tesis, acumulativo y Backlog V0.19](https://github.com/DPBascur/Operix-TT-Informe/tree/45a55c7903b8e0de361298ed272ded2ffd0b6e3e).
 
 | Bloque | Documentos y tablas |
 | --- | --- |

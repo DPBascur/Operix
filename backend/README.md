@@ -1,5 +1,7 @@
 # Backend/API de Operix
 
+[Versión académica de Etapa 4, arquitectura y recorridos vigentes](../README.md).
+
 Django + Django REST Framework gestiona sesiones web con el worker existente,
 recibe candidatos de objeto único o pares y conserva eventos en PostgreSQL con
 evidencia PNG. Histórico, filtros y frecuencias consultan esos registros. La
@@ -274,7 +276,7 @@ Las pruebas usan PostgreSQL y crean/destruyen `test_<POSTGRES_DB>`. El Admin reg
 
 ## PERSON operacional posterior a evaluación
 
-La [demo actual](../assets/demo/v0.2.0/README.md) muestra el recorrido real de
+La [demo histórica de Etapa 3](../assets/demo/v0.2.0/README.md) muestra el recorrido real de
 análisis, evidencia e histórico con una configuración demostrativa explícita;
 no modifica los perfiles por defecto ni los registros operativos.
 
